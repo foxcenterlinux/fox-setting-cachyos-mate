@@ -300,3 +300,6 @@ iconview:selected, flowboxchild:selected, .view:selected:not(calendar) {
     background-color: #ff8720; color: #000000;
 }
 treeview.view:selected label, list row:selected label, listbox row:selected label { color: #000000; }
+
+/* избрана икона, когато прозорецът на Caja е отзад (без това почернява) */
+.caja-navigation-window .view:active { background-color: #9fd0ff; color: #000000; }

@@ -1,6 +1,6 @@
 # Fox setting for Cachy OS with mate
 pkgname=fox-setting-cachyos-mate
-pkgver=1.01beta
+pkgver=1.02beta
 pkgrel=1
 pkgdesc="Fox setting for Cachy OS with mate: matte glass, Compiz, Emerald frames, Cairo-Dock, Conky clock, calendar with weather, panel icons, context menus, folder colours"
 arch=('x86_64')
@@ -9,10 +9,9 @@ license=('GPL-3.0-or-later')
 depends=('compiz-fox' 'mate-panel-fox' 'caja-fox' 'caja-admin' 'caja-open-terminal' 'emerald-gtk3' 'gtk-nocsd' 'kora-icon-theme' 'cairo-dock' 'cairo-dock-plug-ins'
          'conky' 'marco' 'mate-session-manager' 'mate-control-center' 'mate-terminal' 'mate-calc' 'mate-utils' 'mate-system-monitor'
          'mate-applets' 'mate-notification-daemon' 'gtk3' 'json-glib' 'libwnck3' 'python-gobject' 'python-cairo' 'python-pillow' 'python-numpy'
-         'librsvg' 'imagemagick' 'xdotool' 'wmctrl' 'xorg-xprop' 'hsetroot' 'libnotify' 'dconf' 'polkit' 'gsfonts')
-makedepends=('gcc' 'pkgconf' 'qt6-declarative')
-optdepends=('gnome-notes: notes in the dock'
-            'gnome-calendar: calendar in the dock'
+         'librsvg' 'imagemagick' 'xdotool' 'wmctrl' 'xorg-xprop' 'hsetroot' 'libnotify' 'dconf' 'polkit' 'gsfonts' 'btrfs-assistant' 'gnome-notes')
+makedepends=('gcc' 'pkgconf')
+optdepends=('gnome-calendar: calendar in the dock'
             'paru: updates from the AUR in the update window'
             'pacman-contrib: number of available updates'
             'flatpak: remove Flatpak programs from the menu'
@@ -28,15 +27,12 @@ build() {
   gcc $F -o libfoxstaklo.so foxstaklo.c $G -lX11 -lm
   gcc $F -o libfoxrgba.so   foxrgba.c   $G -lm
   gcc $F -o libfoxdock.so   foxdock.c   $(pkg-config --cflags gldi) $G -ldl
-  ( cd foxpi && /usr/lib/qt6/rcc --binary fox.qrc -o ../fox.rcc )
-  g++ $F -std=c++20 -DFOXRCC='u"/usr/lib/fox/fox.rcc"' -o libfoxpi.so foxpi/foxpi.cpp $(pkg-config --cflags --libs Qt6Quick) -ldl
 }
 
 package() {
   cp -a "$startdir/root/." "$pkgdir/"
   chmod -R u+rwX,go+rX "$pkgdir"
   install -Dm755 -t "$pkgdir/usr/lib/fox" "$startdir"/c/*.so
-  install -Dm644 "$startdir/c/fox.rcc" "$pkgdir/usr/lib/fox/fox.rcc"
   install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" "$startdir/CREDITS.md" "$startdir/README.md"
   chmod 750 "$pkgdir/usr/share/polkit-1/rules.d" 2>/dev/null || true

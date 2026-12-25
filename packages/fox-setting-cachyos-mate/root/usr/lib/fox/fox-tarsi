@@ -8,6 +8,7 @@ if __name__ == "__main__" and not _l.startswith("bg"): _o.execv(_s.executable, [
 import ast, operator, os, signal, subprocess, sys, threading, urllib.parse, gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango
+Gtk.Window.set_default_icon_name("system-search")
 
 PID = os.path.expanduser("~/.cache/fox-tarsi.pid")
 BUKVI, CIFRI = "C059", "URW Gothic"

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Fox setting: window size
+Exec=/usr/lib/fox/fox-razmer
+NoDisplay=true
+OnlyShowIn=MATE;
+X-MATE-Autostart-enabled=true

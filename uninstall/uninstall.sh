@@ -1,6 +1,7 @@
 #!/bin/bash
 # Fox setting: restores the previous look and puts the official MATE Panel and Caja back.
 set -uo pipefail
+trap '[ ! -t 0 ] || read -r -p "Press Enter to close. " _' EXIT
 [ "$(id -u)" -ne 0 ] || { echo "Run this as your normal user, not as root." >&2; exit 1; }
 pacman -Qq fox-setting-cachyos-mate >/dev/null 2>&1 || { echo "Fox setting is not installed."; exit 0; }
 read -r -p "Remove Fox setting and restore the previous look? [y/N] " a

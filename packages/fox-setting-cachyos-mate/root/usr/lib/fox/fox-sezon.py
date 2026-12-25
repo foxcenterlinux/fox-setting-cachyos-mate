@@ -4,9 +4,10 @@
 #   fox-sezon.py               — според времето (по подразбиране)
 #   fox-sezon.py snyag|dazhd|magla|lista|cvetcheta   — винаги това (за проба)
 # Пада зад прозорците, върху тапета; щракванията минават през него.
+import shlex, time
 import os, sys, json, math, random, cairo, gi
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk, Gdk, GLib
+from gi.repository import Gtk, Gdk, GLib, GdkX11
 
 FPS = 25
 VREME = os.path.expanduser("~/.cache/fox-vreme.json")
@@ -302,6 +303,27 @@ class Kapka:
         if ry > rx * 1.05: Kapka.zrano(cr, s.x, s.y - (ry - rx), rx * 0.8)
 
 
+class Podredba:
+    """подредбата на прозорците направо от X (съобщенията на Wnck чакат, докато ефектът рисува)"""
+    def __init__(s):
+        import ctypes as c
+        s.c, X = c, c.CDLL("libX11.so.6"); s.X = X
+        X.XOpenDisplay.restype = c.c_void_p; X.XOpenDisplay.argtypes = [c.c_char_p]
+        X.XDefaultRootWindow.restype = c.c_ulong; X.XDefaultRootWindow.argtypes = [c.c_void_p]
+        X.XInternAtom.restype = c.c_ulong; X.XInternAtom.argtypes = [c.c_void_p, c.c_char_p, c.c_int]
+        X.XFree.argtypes = [c.c_void_p]
+        P = c.POINTER
+        X.XGetWindowProperty.argtypes = [c.c_void_p, c.c_ulong, c.c_ulong, c.c_long, c.c_long, c.c_int, c.c_ulong,
+                                         P(c.c_ulong), P(c.c_int), P(c.c_ulong), P(c.c_ulong), P(P(c.c_ulong))]
+        s.d = X.XOpenDisplay(None); s.koren = X.XDefaultRootWindow(s.d); s.atom = X.XInternAtom(s.d, b"_NET_CLIENT_LIST_STACKING", 0)
+
+    def cheti(s):
+        c = s.c; vid, form, n, ost, danni = c.c_ulong(), c.c_int(), c.c_ulong(), c.c_ulong(), c.POINTER(c.c_ulong)()
+        if s.X.XGetWindowProperty(s.d, s.koren, s.atom, 0, 4096, 0, 33, vid, form, n, ost, danni) or not danni: return []
+        r = [danni[i] for i in range(n.value)]; s.X.XFree(danni)
+        return r
+
+
 class Plot(Gtk.Window):
     def __init__(s):
         super().__init__(title="fox-sezon")
@@ -321,6 +343,11 @@ class Plot(Gtk.Window):
         s.obnovi()
         GLib.timeout_add_seconds(300, s.obnovi)
         GLib.timeout_add_seconds(2, s.sledi)
+        try:
+            gi.require_version("Wnck", "3.0"); from gi.repository import Wnck
+            s.Wnck, s.ekran, s.red = Wnck, Wnck.Screen.get_default(), Podredba()
+            GLib.timeout_add(250, s.nad_plota)
+        except Exception as e: print("fox-sezon:", e, file=sys.stderr)
 
     def prozrachen(s, *_):
         """щракванията (и десният бутон) минават през него към плота"""
@@ -330,6 +357,21 @@ class Plot(Gtk.Window):
             w.set_pass_through(True) if hasattr(w, "set_pass_through") else None
         return False
 
+    def nad_plota(s):
+        """щракване върху плота го вдига над ефекта — сваляме плота обратно (Compiz не дава на ефекта да се качи)"""
+        w = s.get_window()
+        if not w or not s.get_visible(): return True
+        red, moy = s.red.cheti(), w.get_xid()
+        for x in red[red.index(moy) + 1:] if moy in red else []:
+            p = s.Wnck.Window.get(x)
+            if p is None: s.ekran.force_update(); p = s.Wnck.Window.get(x)
+            if p is None or p.get_window_type() != s.Wnck.WindowType.DESKTOP: continue
+            Gdk.error_trap_push()
+            plot = GdkX11.X11Window.foreign_new_for_display(w.get_display(), x)
+            if plot: plot.lower()
+            w.get_display().flush(); Gdk.error_trap_pop_ignored()
+        return True
+
     def sledi(s):
         """от календара: по времето ⇄ изключени — веднага"""
         try: m = os.path.getmtime(IZBOR)
@@ -338,7 +380,16 @@ class Plot(Gtk.Window):
         s._m = m
         return True
 
-    def obnovi(s):
+    def svezho(s):
+        """стара прогноза (над 15 мин) — тихо обновяване, после ефектът се сменя по нея"""
+        try: star = time.time() - os.path.getmtime(VREME) > 900
+        except OSError: star = True
+        if star and not NALOZHENO:
+            GLib.spawn_command_line_async(shlex.quote(os.path.dirname(os.path.abspath(__file__)) + "/fox-vreme"))
+            GLib.timeout_add_seconds(25, lambda: s.obnovi(False) and False)
+
+    def obnovi(s, proveri=True):
+        if proveri: s.svezho()
         vid, sila = izbor()
         if vid == s.vid:
             return True

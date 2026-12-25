@@ -65,6 +65,7 @@ def chooser():
     import gi
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gtk
+    Gtk.Window.set_default_icon_name("weather-overcast")
     d = Gtk.Dialog(title="Weather location", modal=True)
     d.add_button("Cancel", Gtk.ResponseType.CANCEL)
     d.add_button("Save", Gtk.ResponseType.OK)

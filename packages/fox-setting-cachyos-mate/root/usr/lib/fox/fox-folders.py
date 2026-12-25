@@ -218,6 +218,7 @@ def run_gui(targets):
     import gi
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gtk, Gdk, GdkPixbuf
+    Gtk.Window.set_default_icon_name("folder")
 
     CSS = b"""
     window.fox { background-color: rgba(13,24,37,0.94); border: 1px solid rgba(60,170,255,0.65); border-radius: 10px; }

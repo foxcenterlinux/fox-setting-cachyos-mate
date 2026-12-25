@@ -7,6 +7,7 @@ if __name__ == "__main__" and not _l.startswith("bg"): _o.execv(_s.executable, [
 import sys, os, gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Gdk
+Gtk.Window.set_default_icon_name("preferences-desktop-theme")
 
 zaglavie = sys.argv[1] if len(sys.argv) > 1 else "Обновления"
 tekst = sys.argv[2] if len(sys.argv) > 2 else "Има нови обновления."

@@ -101,7 +101,7 @@ def tamni(cv):
 
 def vaksinirai_staklo(klas, w):
     a = merene(w)
-    time.sleep(4)
+    time.sleep(1.5)
     b = merene(w)                                   # второ мерене: да не хванем екрана при зареждане
     if not a or not b or a[0][1:] != b[0][1:]:
         zapis("стъкло: %s — още се зарежда, ще меря пак по-късно" % klas)
@@ -153,7 +153,7 @@ while True:
                 continue
             ramka(klas, w)
             if not v_spisaka(klas):
-                chaka_staklo.setdefault(klas, (w, time.time() + 4))
+                chaka_staklo.setdefault(klas, (w, time.time() + 1))
         nachalo = False
         vidiani.intersection_update(sega)
         for klas, (w, kog) in list(chaka_staklo.items()):
@@ -165,7 +165,7 @@ while True:
             if vaksinirai_staklo(klas, w):
                 del chaka_staklo[klas]
             else:
-                chaka_staklo[klas] = (w, time.time() + 6)
+                chaka_staklo[klas] = (w, time.time() + 2)
     except Exception as e:
         zapis("грешка: %s" % e)
-    time.sleep(1.5)
+    time.sleep(0.8)

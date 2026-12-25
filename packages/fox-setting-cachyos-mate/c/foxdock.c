@@ -72,3 +72,17 @@ __attribute__((constructor)) static void fox_dock_init(void) {
   if (exe && g_str_has_suffix(exe, "/cairo-dock")) g_timeout_add_seconds(3, reg_click, NULL);
   g_free(exe); (void)p;
 }
+
+/* добавката важи само за тази програма: програмите, които тя пуска, не я наследяват (GTK 4 отказва да тръгне с GTK 3 вътре) */
+#include <stdlib.h>
+#include <string.h>
+__attribute__((constructor)) static void fox_samo_tuk(void) {
+  const char *p = getenv("LD_PRELOAD"); if (!p || !strstr(p, "libfoxdock.so")) return;
+  char *s = strdup(p), *n = calloc(1, strlen(p) + 2), *st = NULL;
+  if (s && n) {
+    for (char *t = strtok_r(s, ": ", &st); t; t = strtok_r(NULL, ": ", &st))
+      if (!strstr(t, "libfoxdock.so")) { if (*n) strcat(n, ":"); strcat(n, t); }
+    if (*n) setenv("LD_PRELOAD", n, 1); else unsetenv("LD_PRELOAD");
+  }
+  free(s); free(n);
+}

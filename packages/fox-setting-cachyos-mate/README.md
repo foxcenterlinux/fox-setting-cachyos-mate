@@ -1,6 +1,6 @@
 # Fox setting for Cachy OS with mate
 
-**Version 1.01 beta** · a complete look for the MATE desktop on CachyOS
+**Version 1.02 beta** · a complete look for the MATE desktop on CachyOS
 
 ![Desktop with live weather and the panel calendar](images/01-desktop.jpg)
 
@@ -26,15 +26,17 @@ Nothing is locked: every setting can be changed later, and your previous look ca
 - **Context menus** in glass, with Applications, Screenshot and Uninstall
 - **Folder colours** from the right-click menu, and an even icon grid in the file manager
 - **Fox Search** (Ctrl+Space): programs, files, calculations
-- **CachyOS Package Installer** in the same glass (version 2.1)
+- **CachyOS Package Installer** in the same glass, with its own FoxGlass theme
+- **Window size**: a program that opens in an odd shape gets a 16:9 window in the middle of the screen. Your own size stays
 - **New programs** get the same glass, frame and dark theme on their own
 
 Your language and keyboard layout are **not** changed. The menus are in Bulgarian on a Bulgarian system and in English on any other.
 
 | | |
 |---|---|
-| ![Cube](images/02-cube.jpg) | ![CachyOS Hello](images/03-cachyos-hello.jpg) |
-| ![Calendar](images/04-calendar.jpg) | ![Menus](images/05-menus.jpg) |
+| ![Cube](images/02-cube.jpg) | ![Package Installer](images/03-package-installer.jpg) |
+| ![Files](images/04-files.jpg) | ![Menus](images/05-menus.jpg) |
+| ![Folder colours](images/06-folder-colours.jpg) | |
 
 ## Install
 
@@ -58,10 +60,20 @@ shows you what it will do and asks before it installs anything. After that:
 `mate-panel`, `caja` and `compiz` are replaced by our builds of the same programs with small patches (`mate-panel-fox`, `caja-fox`, `compiz-fox`).
 They do not update together with the official packages. New versions will come from this page.
 
+### If your system is already set up
+
+- Your files and programs are not touched. Your own shortcuts, startup programs and file manager scripts stay.
+- Before the first **Apply** your look is saved: panel, theme, fonts, wallpaper, dock and Compiz. It comes back when you uninstall.
+- Your panel layout and Cairo-Dock are replaced by ours while Fox setting is on. The launchers you had there come back with the old look.
+- MATE settings you change **after** Apply are not kept when you go back.
+- If you use another dock (Plank) or another compositor (Picom), turn it off first.
+- Several monitors, small screens and 4K have not been tested.
+- Make a snapshot before you install, for example with Btrfs Assistant.
+
 ### Go back
 
 - **Only the look:** right-click **Fox setting** → **Restore previous look**.
-- **Everything:** run `./uninstall.sh`. It restores your look and puts the official `mate-panel` and `caja` back.
+- **Everything:** run `./uninstall/uninstall.sh`. It restores your look and puts the official `mate-panel` and `caja` back.
 
 ## Mouse buttons
 

@@ -4,6 +4,7 @@
 import sys, os, gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Gdk
+Gtk.Window.set_default_icon_name("preferences-desktop-theme")
 
 zaglavie = sys.argv[1] if len(sys.argv) > 1 else "Updates"
 tekst = sys.argv[2] if len(sys.argv) > 2 else "Updates are available."

@@ -3,6 +3,6 @@ Type=Application
 Name=Updates
 Name[bg]=Обновяване
 Exec=/usr/lib/fox/fox-obnovi-gui
-Icon=system-software-update
+Icon=cachy-update-blue
 Categories=System;
 OnlyShowIn=MATE;

@@ -8,14 +8,29 @@ P=/usr/lib/fox/fox-prozorche.py; S=/usr/share/mate-fox; B="$HOME/.local/share/ma
 TIHO=0; VARNI=0; for a in "$@"; do case "$a" in --tiho) TIHO=1;; --varni) VARNI=1;; esac; done
 NESHTA=(.config/gtk-3.0/gtk.css .config/cairo-dock .config/compiz-1 ".config/caja/scripts/Colour folder" .config/foxcalc .config/fox-vid
         .config/fox-staklo .config/fox-sezon .config/fontconfig/fonts.conf .config/bg-praznitsi.txt .config/bg-praznitsi-geo.txt
-        .conky/Sargas .emerald .local/share/applications/mate-calc.desktop
-        .local/share/applications/cachyos-pi.desktop .config/cachyos/cachyos-pi.conf)
+        .conky/Sargas .emerald .local/share/applications/mate-calc.desktop .local/share/applications/mate-system-monitor.desktop
+        .local/share/applications/cachyos-pi.desktop .config/CachyOS/cachyos-pi.conf .config/CachyOS/cachyos-pi/foxglass)
 pitai() { [ $TIHO = 1 ] || "$P" "Fox setting" "$1" --butoni "$2" --ikona preferences-desktop-theme; }
 kazhi() { if [ $TIHO = 1 ]; then echo "$1"; else "$P" "Fox setting" "$1" --dobre --ikona preferences-desktop-theme >/dev/null 2>&1; fi; }
 xprof() {
   [ -f "$HOME/.xprofile" ] || return 0
   sed -i '/^# >>> Mate-Fox$/,/^# <<< Mate-Fox$/d' "$HOME/.xprofile"
   [ -s "$HOME/.xprofile" ] || rm -f "$HOME/.xprofile"
+}
+
+# Работещият панел, като маха старите си уреди, трие настройките им по име. Затова новата подредба влиза
+# наведнъж и с имена, които още ги няма (fox-<време>-…): старото си отива само, а нашето остава.
+panel_ini() {   # $1 = oblik.ini → същото с нови имена на панела и уредите
+  python3 - "$1" "fox-$(date +%s)" <<'E'
+import re, sys
+s = open(sys.argv[1], encoding="utf-8").read(); n = sys.argv[2]
+i = s.index("[org/mate/panel/"); m = re.search(r"^\[(?!org/mate/panel/)", s[i:], re.M); j = i + m.start() if m else len(s)
+q = s[i:j]
+q = re.sub(r"^(\[org/mate/panel/(?:objects|toplevels)/)([^/\]]+)", rf"\g<1>{n}-\2", q, flags=re.M)
+q = re.sub(r"^(object|toplevel)-id-list=.*", lambda m: re.sub(r"'([^']+)'", rf"'{n}-\1'", m[0]), q, flags=re.M)
+q = re.sub(r"^toplevel-id='([^']+)'", rf"toplevel-id='{n}-\1'", q, flags=re.M)
+print(s[:i] + q + s[j:])
+E
 }
 
 if [ $VARNI = 1 ]; then
@@ -26,7 +41,9 @@ if [ $VARNI = 1 ]; then
     [ -e "$B/home/$n" ] && { mkdir -p "$(dirname "$HOME/$n")"; cp -a "$B/home/$n" "$HOME/$n"; }
   done
   rm -f "$HOME"/.config/autostart/mate-fox-*.desktop; xprof
-  dconf reset -f /org/mate/; dconf load /org/mate/ < "$B/dconf.ini"
+  dconf list /org/mate/ | while read -r n; do [ "$n" = panel/ ] || dconf reset -f "/org/mate/$n"; done
+  dconf load /org/mate/ < "$B/dconf.ini"
+  for k in bijiben calendar; do [ -f "$B/$k.ini" ] || continue; dconf reset /org/gnome/$k/window-size; dconf reset /org/gnome/$k/window-maximized; dconf load /org/gnome/$k/ < "$B/$k.ini"; done
   for k in color-scheme accent-color; do
     v=$(sed -n "s/^$k=//p" "$B/gnome.ini" 2>/dev/null)
     if [ -n "$v" ]; then dconf write "/org/gnome/desktop/interface/$k" "$v"; else dconf reset "/org/gnome/desktop/interface/$k"; fi
@@ -40,6 +57,7 @@ else
       [ -e "$HOME/$n" ] && { mkdir -p "$(dirname "$B/home/$n")"; cp -a "$HOME/$n" "$B/home/$n"; }
     done
     dconf dump /org/gnome/desktop/interface/ > "$B/gnome.ini"
+    for k in bijiben calendar; do dconf dump /org/gnome/$k/ > "$B/$k.ini"; done
     dconf dump /org/mate/ > "$B/dconf.ini"
   fi
   for n in "${NESHTA[@]}"; do
@@ -47,27 +65,28 @@ else
     rm -rf "${HOME:?}/$n"; mkdir -p "$(dirname "$HOME/$n")"; cp -a "$S/dom/$n" "$HOME/$n"
   done
   if [ -e /usr/share/applications/cachyos-pi.desktop ]; then          # магазинът на CachyOS в стъкло
-    mkdir -p "$HOME/.local/share/applications" "$HOME/.config/cachyos"
-    sed 's|^Exec=[^ ]*|Exec=/usr/lib/fox/cachyos-pi|' /usr/share/applications/cachyos-pi.desktop > "$HOME/.local/share/applications/cachyos-pi.desktop"
-    f="$HOME/.config/cachyos/cachyos-pi.conf"; touch "$f"
-    sed -i '/^\[appearance\]$/,/^\[/{/^mode=/d;/^theme=/d}' "$f"
+    mkdir -p "$HOME/.config/CachyOS"; grep -qs '/usr/lib/fox/cachyos-pi' "$HOME/.local/share/applications/cachyos-pi.desktop" && rm -f "$HOME/.local/share/applications/cachyos-pi.desktop"
+    install -Dm644 "$S/cachyos-pi-foxglass.json" "$HOME/.config/CachyOS/cachyos-pi/foxglass/theme.json"
+    f="$HOME/.config/CachyOS/cachyos-pi.conf"; touch "$f"
+    sed -i '/^\[appearance\]$/,/^\[/{/^mode=/d;/^theme=/d;/^translucent=/d;/^backgroundOpacity=/d}' "$f"
     grep -q '^\[appearance\]$' "$f" || printf '\n[appearance]\n' >> "$f"
-    sed -i 's/^\[appearance\]$/[appearance]\nmode=dark\ntheme=foxglass/' "$f"
+    sed -i 's/^\[appearance\]$/[appearance]\nmode=dark\ntheme=user\/foxglass\ntranslucent=true\nbackgroundOpacity=0.6/' "$f"
   fi
   mkdir -p "$HOME/.config/autostart"; rm -f "$HOME"/.config/autostart/mate-fox-*.desktop; cp "$S"/dom/.config/autostart/mate-fox-*.desktop "$HOME/.config/autostart/"
   mkdir -p "$HOME/.config/caja/scripts"; install -m755 "$S/ocveti-papka" "$HOME/.config/caja/scripts/Colour folder"
   grep -rlF '@HOME@' "$HOME/.config/cairo-dock" | while read -r f; do sed -i "s|@HOME@|$HOME|g" "$f"; done
+  case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in bg*) ;; *) sed -i 's/^name=Процесор и памет$/name=CPU and memory/' "$HOME/.config/cairo-dock/current_theme/plug-ins/System-Monitor/System-Monitor.conf";; esac
   # в дока остават само иконките на инсталирани програми
   for f in "$HOME"/.config/cairo-dock/current_theme/launchers/*.desktop; do
     o=$(sed -n 's/^Origin=//p' "$f"); [ -z "$o" ] || [ -e "$o" ] || rm -f "$f"
   done
   xprof; printf '# >>> Mate-Fox\n[ -r /usr/lib/fox/xprofile ] && . /usr/lib/fox/xprofile\n# <<< Mate-Fox\n' >> "$HOME/.xprofile"
-  dconf reset -f /org/mate/panel/; dconf load / < "$S/oblik.ini"
+  I=$(mktemp); panel_ini "$S/oblik.ini" > "$I" && [ -s "$I" ] && dconf load / < "$I"; rm -f "$I"
   # тези две програми сами си помнят мястото: слагаме ги в средата на този екран
   read -r W H < <(xdotool getdisplaygeometry 2>/dev/null) || true; W=${W:-1920}; H=${H:-1080}
   if [ "$W" -ge 1100 ] && [ "$H" -ge 700 ]; then
-    dconf write /org/mate/system-monitor/window-state "(999, 592, $(( (W-999)/2-11 )), $(( (H+28-592)/2-26 )))"
-    dconf write /org/mate/caja/window-state/geometry "'1100x600+$(( (W-1100)/2-11 ))+$(( (H+28-600)/2-26 ))'"
+    dconf write /org/mate/system-monitor/window-state "(1052, 592, $(( (W-1052)/2-11 )), $(( (H+28-592)/2-26 )))"
+    dconf write /org/mate/caja/window-state/geometry "'1100x619+$(( (W-1100)/2-11 ))+$(( (H+28-619)/2-26 ))'"
   fi
 fi
 [ $TIHO = 1 ] && { echo "Done."; exit 0; }

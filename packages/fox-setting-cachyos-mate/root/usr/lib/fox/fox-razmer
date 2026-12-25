@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+# Fox setting: a program that opens in an odd shape gets a 16:9 window in the middle of the screen.
+# If you change the size yourself and the program remembers it, your size stays.
+# To leave a program alone, write its window class in ~/.config/fox-razmer-ne (one per line).
+import json, os, re, subprocess
+import gi
+gi.require_version("Wnck", "3.0")
+from gi.repository import GLib, Wnck
+F = os.path.expanduser("~/.cache/fox-razmer.json"); NE = os.path.expanduser("~/.config/fox-razmer-ne")
+BEZ = re.compile(r"^(mate-calc|mate-terminal|mate-screenshot|mate-panel|cairo-dock|conky|desktop_window|fox-.*|electron|com\.anthropic\.claude|mpv|vlc|celluloid|eom|steam.*)$", re.I)
+
+
+def pomni():
+    try:
+        return json.load(open(F))
+    except Exception:
+        return {}
+
+
+def ne(k):
+    try:
+        return k.casefold() in [x.strip().casefold() for x in open(NE)]
+    except Exception:
+        return False
+
+
+def chisla(xid, ime):
+    a = [] if xid == "-root" else ["-id", xid]
+    r = subprocess.run(["xprop"] + (a or ["-root"]) + [ime], capture_output=True, text=True, timeout=5).stdout
+    return [int(x) for x in re.findall(r"-?\d+", r.split("=", 1)[1])] if "=" in r else []
+
+
+def napravi(xid):
+    p = Wnck.Window.get(xid)
+    if not p or p.get_window_type() != Wnck.WindowType.NORMAL or p.get_transient():
+        return False
+    k = p.get_class_group_name() or ""
+    if not k or BEZ.match(k) or ne(k) or p.is_fullscreen() or p.is_maximized() or p.is_maximized_horizontally() or p.is_maximized_vertically():
+        return False
+    if not p.get_actions() & Wnck.WindowActions.RESIZE:
+        return False
+    _, _, w, h = p.get_client_window_geometry()
+    if w < 300 or h < 200 or h > w * 1.15 or 1.70 <= w / h <= 1.86:
+        return False
+    t = pomni()
+    if k in t and t[k] != [w, h]:                 # seen before with another size: the user has chosen this one
+        return False
+    wa = chisla("-root", "_NET_WORKAREA")[:4] or [0, 0, 1920, 1080]
+    fr = (chisla(hex(xid), "_NET_FRAME_EXTENTS") + [0, 0, 0, 0])[:4]
+    nh = max(h, round(w * 9 / 16)) if w / h > 1.86 else h
+    nh = min(nh, round(wa[3] * 0.72), round(wa[2] * 0.72 * 9 / 16)); nw = round(nh * 16 / 9)
+    x = wa[0] + (wa[2] - nw) // 2 - fr[0]; y = wa[1] + (wa[3] - nh) // 2 - fr[2]
+    subprocess.run(["wmctrl", "-i", "-r", hex(xid), "-e", f"0,{x},{y},{nw},{nh}"], timeout=5)
+    t[k] = [w, h]
+    os.makedirs(os.path.dirname(F), exist_ok=True); json.dump(t, open(F, "w"))
+    return False
+
+
+def nov(_e, p):
+    GLib.timeout_add(150, napravi, p.get_xid())
+
+
+e = Wnck.Screen.get_default(); e.force_update()   # windows that are already open stay as they are
+e.connect("window-opened", nov)
+GLib.MainLoop().run()

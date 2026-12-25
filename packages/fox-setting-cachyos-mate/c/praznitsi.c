@@ -76,10 +76,25 @@ static void bukvi(cairo_t *cr,GtkWidget *w,double cx,double cy,const char *t,dou
   cairo_move_to(cr,cx-lg.width/2.0,cy-lg.height/2.0);pango_cairo_show_layout(cr,L);
   g_object_unref(L);
 }
+static double fox_dni=21;   /* колко над първия ред са дните от седмицата */
+static void fox_meri(GtkWidget *w,int W){
+  GdkWindow *gw=gtk_widget_get_window(w),*mw=NULL;if(!gw)return;
+  GtkAllocation a;gtk_widget_get_allocation(w,&a);int best=0;
+  for(GList *l=gdk_window_peek_children(gw);l;l=l->next){gpointer ud=NULL;gdk_window_get_user_data(l->data,&ud);
+    int p=gdk_window_get_width(l->data)*gdk_window_get_height(l->data);
+    if(ud==(gpointer)w&&p>best){best=p;mw=l->data;}}
+  if(!mw||best<10000)return;
+  int x,y,xs=0,ys=0,th=0;gdk_window_get_position(mw,&x,&y);x-=a.x;y-=a.y;
+  gtk_widget_style_get(w,"horizontal-separation",&xs,"vertical-separation",&ys,NULL);
+  PangoLayout *L=gtk_widget_create_pango_layout(w,"25");pango_layout_get_pixel_size(L,NULL,&th);g_object_unref(L);
+  double dw=(gdk_window_get_width(mw)-xs)/7.0,rh=(gdk_window_get_height(mw)-ys)/6;
+  G[2]=dw;G[0]=W-(x+xs+6.5*dw);G[1]=y+th/2.0;G[3]=rh;fox_dni=th+ys;
+}
 static gboolean on_draw_after(GtkWidget *w,cairo_t *cr,gpointer u){
   GtkCalendar *c=GTK_CALENDAR(w);load();
   int W=gtk_widget_get_allocated_width(w);
   guint y,m,d;gtk_calendar_get_date(c,&y,&m,&d);
+  if(!fox_bg())fox_meri(w,W);
   GDateTime *now=g_date_time_new_now_local();
   gboolean thismonth=(g_date_time_get_year(now)==(int)y&&g_date_time_get_month(now)==(int)m+1);
   int td=g_date_time_get_day_of_month(now);g_date_time_unref(now);
@@ -88,9 +103,9 @@ static gboolean on_draw_after(GtkWidget *w,cairo_t *cr,gpointer u){
   int nd=g_date_get_days_in_month(m+1,y);
   { static const char *DN[7]={"нд","пн","вт","ср","чт","пт","сб"};
     for(int col=0;col<7;col++){int dw=(fox_week_start()+col)%7;
-      bukvi(cr,w,(W-G[0])-(6-col)*G[2],G[1]-21,fox_bg()?DN[dw]:nl_langinfo(ABDAY_1+dw),G[2]-2,20);}
+      bukvi(cr,w,(W-G[0])-(6-col)*G[2],G[1]-fox_dni,fox_bg()?DN[dw]:nl_langinfo(ABDAY_1+dw),G[2]-2,20);}
     GDateTime *md=g_date_time_new_local(y,m+1,1,0,0,0);gchar *mn=g_date_time_format(md,"%B");g_date_time_unref(md);
-    bukvi(cr,w,60,18,mn,74,22);g_free(mn); }
+    if(fox_bg())bukvi(cr,w,60,18,mn,74,22);g_free(mn); }
   for(int i=1;i<=nd;i++){char k[16];snprintf(k,sizeof k,"%04u-%02u-%02d",y,m+1,i);
     int idx=fd+i-1,row=idx/7,col=idx%7,dw=(fox_week_start()+col)%7;gboolean pochivka=(dw==0||dw==6);
     double cx=(W-G[0])-(6-col)*G[2],cy=G[1]+row*G[3];
@@ -147,3 +162,16 @@ void g_object_set_data(GObject *o, const gchar *k, gpointer d){
     g_signal_connect(d, "show", G_CALLBACK(fox_menu_show), o);
 }
 
+/* добавката важи само за тази програма: програмите, които тя пуска, не я наследяват (GTK 4 отказва да тръгне с GTK 3 вътре) */
+#include <stdlib.h>
+#include <string.h>
+__attribute__((constructor)) static void fox_samo_tuk(void) {
+  const char *p = getenv("LD_PRELOAD"); if (!p || !strstr(p, "libbg-praznitsi.so")) return;
+  char *s = strdup(p), *n = calloc(1, strlen(p) + 2), *st = NULL;
+  if (s && n) {
+    for (char *t = strtok_r(s, ": ", &st); t; t = strtok_r(NULL, ": ", &st))
+      if (!strstr(t, "libbg-praznitsi.so")) { if (*n) strcat(n, ":"); strcat(n, t); }
+    if (*n) setenv("LD_PRELOAD", n, 1); else unsetenv("LD_PRELOAD");
+  }
+  free(s); free(n);
+}

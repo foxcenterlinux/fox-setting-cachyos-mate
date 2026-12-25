@@ -9,7 +9,6 @@ Fox setting builds on the work of others. Thank you.
 | MATE Panel, Caja (mate-panel-fox, caja-fox) | MATE Desktop, Arch Linux packages | GPL-2.0+, LGPL-2.0+ |
 | Mate-Fox and FoxGlass themes, based on ZorinTransparenCy-Dark | robcox, Zorin OS | GPL-3.0 |
 | Emerald frame, based on a theme by Seirin Ryu | Seirin Ryu | not stated |
-| CachyOS Package Installer look (Look.qml) | CachyOS | GPL-3.0 |
 | Emerald, gtk-nocsd, caja-admin | their authors, AUR packages | GPL |
 | Conky Sargas | Closebox73 | GPL-3.0 |
 | Kora icons, also the base of FoxRelef | bikass | GPL-3.0 |
