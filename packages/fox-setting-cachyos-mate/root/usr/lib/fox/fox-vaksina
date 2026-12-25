@@ -1,0 +1,171 @@
+#!/usr/bin/python3
+# fox-vaksina — Mate-Fox: всяка нова програма, която се появи, получава „ваксината“:
+#   • стъкло — мери цвета на фона ѝ и я добавя в ~/.config/fox-staklo/spisak (FoxBlur го чете сам)
+#   • рамка — програма, която си рисува своя лента, получава нашата рамка (Emerald)
+#   • тема — ако програмата търси „тема-dark“, такава има (иначе светва в бяло)
+# Всяко решение се записва в ~/.cache/fox-vaksina.log.
+# Програма, която НЕ искаш в стъклото: впиши класа ѝ в ~/.config/fox-staklo/ne (по един на ред).
+import os, re, subprocess, time
+
+H = os.path.expanduser("~")
+SPISAK = H + "/.config/fox-staklo/spisak"
+NE = H + "/.config/fox-staklo/ne"
+LOG = H + "/.cache/fox-vaksina.log"
+
+# не се ваксинират: браузъри, видео и снимки, нашите си програми, системните части
+IZKL = re.compile(r"^(firefox|navigator|librewolf|waterfox|brave.*|chromium.*|google-chrome.*|vivaldi.*|opera|floorp|zen"
+                  r"|webapp-.*|conky|cairo-dock|mate-panel|desktop_window|caja"
+                  r"|fox-sezon|fox-zarezhdane\.py|mpv|vlc|celluloid|totem|eom|eog|gimp.*|krita|inkscape|blender|obs"
+                  r"|mate-terminal|pluma|mate-calc|mate-system-monitor|engrampa|atril|mate-control-center|mozo"
+                  r"|mate-screenshot|xdg-desktop-portal.*|polkit.*|mate-notification-daemon|wrapper-.*)$", re.I)
+
+def sh(*a):
+    try:
+        return subprocess.run(a, capture_output=True, text=True, timeout=10).stdout
+    except Exception:
+        return ""
+
+def zapis(t):
+    with open(LOG, "a") as f:
+        f.write("%s %s\n" % (time.strftime("%d.%m.%y %H:%M:%S"), t))
+
+klasove = {}
+def klas_na(w):
+    if w not in klasove:
+        m = re.findall(r'"([^"]*)"', sh("xprop", "-id", w, "WM_CLASS"))
+        klasove[w] = m[1] if len(m) > 1 else ""      # класът (втората част на WM_CLASS)
+    return klasove[w]
+
+def prozorci():
+    out = {}
+    for red in sh("wmctrl", "-l").splitlines():
+        c = red.split(None, 2)
+        if len(c) >= 2 and c[1] != "-1":
+            k = klas_na(c[0])
+            if k: out[c[0]] = k
+    for w in [w for w in klasove if w not in out]:
+        del klasove[w]
+    return out
+
+def obiknoven(w):
+    p = sh("xprop", "-id", w, "_NET_WM_WINDOW_TYPE", "WM_TRANSIENT_FOR", "_NET_WM_STATE")
+    return "_NORMAL" in p and "WM_TRANSIENT_FOR(WINDOW)" not in p and "_HIDDEN" not in p
+
+def v_spisaka(klas):
+    try:
+        t = open(SPISAK).read()
+    except Exception:
+        t = ""
+    try:
+        t += "\n" + open(NE).read()
+    except Exception:
+        pass
+    return re.search(r"(^|[\s|])(class=)?%s(\s|$|\|)" % re.escape(klas), t, re.M) is not None
+
+# ---------- тема ----------
+def tema():
+    t = sh("gsettings", "get", "org.mate.interface", "gtk-theme").strip().strip("'")
+    if not t or t.endswith("-dark"):
+        return
+    for d in (H + "/.themes", H + "/.local/share/themes", "/usr/share/themes"):
+        if os.path.isdir(os.path.join(d, t)):
+            cel = os.path.join(H + "/.themes", t + "-dark")
+            if not os.path.exists(cel):
+                os.makedirs(H + "/.themes", exist_ok=True)
+                os.symlink(os.path.join(d, t), cel)
+                zapis("тема: направих %s-dark (програми като SoundConverter търсят такава)" % t)
+            return
+
+# ---------- стъкло ----------
+def merene(w):
+    """Най-честите цветове на прозореца (без рамката): [(дял, r, g, b), …]"""
+    f = "/tmp/fox-vaksina-%s.png" % w
+    sh("import", "-window", w, f)
+    txt = sh("/usr/bin/magick", f, "-resize", "300x300", "-format", "%c", "histogram:info:-")
+    try: os.remove(f)
+    except Exception: pass
+    cv, vs = [], 0
+    for red in txt.splitlines():
+        m = re.match(r"\s*(\d+):\s*\(\s*(\d+),\s*(\d+),\s*(\d+)", red)
+        if m:
+            n, r, g, b = map(int, m.groups())
+            cv.append((n, r, g, b)); vs += n
+    if not vs:
+        return []
+    cv.sort(reverse=True)
+    return [(n / vs, r, g, b) for n, r, g, b in cv[:40]]
+
+def tamni(cv):
+    return [(d, r, g, b) for d, r, g, b in cv
+            if max(r, g, b) < 80 and max(r, g, b) - min(r, g, b) < 30 and d >= 0.03]
+
+def vaksinirai_staklo(klas, w):
+    a = merene(w)
+    time.sleep(4)
+    b = merene(w)                                   # второ мерене: да не хванем екрана при зареждане
+    if not a or not b or a[0][1:] != b[0][1:]:
+        zapis("стъкло: %s — още се зарежда, ще меря пак по-късно" % klas)
+        return False
+    top = b[0]
+    if max(top[1:]) >= 80:
+        zapis("стъкло: %s — светла програма (фон %d,%d,%d), не е за стъкло" % ((klas,) + top[1:]))
+        return True
+    t = tamni(b)[:4]
+    if not t:
+        return True
+    cveti = " ; ".join("%d %d %d %s" % (r, g, bb, ".03" if i < 2 else ".025") for i, (d, r, g, bb) in enumerate(t))
+    with open(SPISAK, "a") as f:
+        f.write("class=%s || %s   # авто %s\n" % (klas, cveti, time.strftime("%d.%m.%y")))
+    zapis("стъкло: %s — добавена (фон %s)" % (klas, cveti))
+    return True
+
+# ---------- рамка ----------
+def ramka(klas, w):
+    """Програма, която си рисува своя лента без нашата рамка — молим Compiz/Emerald да я облече."""
+    if klas.casefold() == "chatgpt":
+        return
+    time.sleep(0.8)
+    st = sh("xprop", "-id", w, "_NET_WM_STATE")
+    if "FULLSCREEN" in st:
+        return
+    fr = sh("xprop", "-id", w, "_NET_FRAME_EXTENTS").split("=")[-1].replace(",", " ").split()
+    if len(fr) == 4 and int(fr[2]) > 0:
+        return
+    sq = sh("xprop", "-id", w, "_GTK_FRAME_EXTENTS").split("=")
+    if len(sq) == 2 and re.search(r"[1-9]", sq[1]):
+        return
+    sh("xprop", "-id", w, "-f", "_MOTIF_WM_HINTS", "32c", "-set", "_MOTIF_WM_HINTS", "2, 0, 1, 0, 0")
+    zapis("рамка: %s — беше без нашата рамка, облякох я" % klas)
+
+# ---------- главният кръг ----------
+tema()
+vidiani = set()
+chaka_staklo = {}
+nachalo = True
+while True:
+    try:
+        sega = prozorci()
+        for w, klas in sega.items():
+            if w in vidiani:
+                continue
+            vidiani.add(w)
+            if nachalo or IZKL.match(klas) or not obiknoven(w):
+                continue
+            ramka(klas, w)
+            if not v_spisaka(klas):
+                chaka_staklo.setdefault(klas, (w, time.time() + 4))
+        nachalo = False
+        vidiani.intersection_update(sega)
+        for klas, (w, kog) in list(chaka_staklo.items()):
+            if time.time() < kog:
+                continue
+            if w not in sega or v_spisaka(klas):
+                del chaka_staklo[klas]
+                continue
+            if vaksinirai_staklo(klas, w):
+                del chaka_staklo[klas]
+            else:
+                chaka_staklo[klas] = (w, time.time() + 6)
+    except Exception as e:
+        zapis("грешка: %s" % e)
+    time.sleep(1.5)

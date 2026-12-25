@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Fox setting: Compiz
+Exec=/usr/lib/fox/compiz-session --replace ccp
+NoDisplay=true
+OnlyShowIn=MATE;
+X-MATE-Autostart-enabled=true

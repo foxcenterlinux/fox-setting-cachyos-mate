@@ -1,0 +1,8 @@
+#!/bin/bash
+# Fox setting: the CachyOS Package Installer in matte glass. The program itself is not changed.
+# The look is made for version 2.1; with any other version the program starts as it is.
+case "$(pacman -Q cachyos-packageinstaller 2>/dev/null)" in
+  *" 2.1."*) export LD_PRELOAD="/usr/lib/fox/libfoxpi.so${LD_PRELOAD:+:$LD_PRELOAD}" QML_DISABLE_DISK_CACHE=1;;
+esac
+export QT_QPA_PLATFORMTHEME=gtk3
+exec /usr/bin/cachyos-pi "$@"

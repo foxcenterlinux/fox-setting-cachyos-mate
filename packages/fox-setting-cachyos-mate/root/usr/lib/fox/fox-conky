@@ -1,0 +1,5 @@
+#!/bin/sh
+# часовникът чака Compiz, иначе излиза в тъмна кутия
+for i in $(seq 1 40); do pgrep -x compiz >/dev/null && break; sleep 0.5; done
+sleep 3
+cd "$HOME/.conky/Sargas" && exec conky -c "$HOME/.conky/Sargas/Sargas.conf"

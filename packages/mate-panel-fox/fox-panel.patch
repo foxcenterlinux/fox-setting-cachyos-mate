@@ -1,0 +1,69 @@
+diff --git a/applets/notification_area/status-notifier/sn-item-v0.c b/applets/notification_area/status-notifier/sn-item-v0.c
+index 9e66f36..71abf71 100644
+--- a/applets/notification_area/status-notifier/sn-item-v0.c
++++ b/applets/notification_area/status-notifier/sn-item-v0.c
+@@ -277,7 +277,31 @@ update (SnItemV0 *v0)
+       gint scale;
+ 
+       scale = gtk_widget_get_scale_factor (GTK_WIDGET (image));
+-      surface = get_icon_by_name (icon_name, icon_size, scale);
++      /* FOX: икона от папката на собствената програма, преди общата тема */
++      surface = NULL;
++      if (v0->icon_theme_path != NULL && v0->icon_theme_path[0] != '\0')
++        {
++          const gchar *fox_ext[] = { ".png", ".svg", NULL };
++          gint fox_e;
++          for (fox_e = 0; fox_ext[fox_e] != NULL && surface == NULL; fox_e++)
++            {
++              gchar *fox_path = g_strconcat (v0->icon_theme_path, G_DIR_SEPARATOR_S,
++                                             icon_name, fox_ext[fox_e], NULL);
++              if (g_file_test (fox_path, G_FILE_TEST_EXISTS))
++                {
++                  GdkPixbuf *fox_pb = gdk_pixbuf_new_from_file_at_scale (fox_path,
++                                          icon_size * scale, icon_size * scale, TRUE, NULL);
++                  if (fox_pb)
++                    {
++                      surface = gdk_cairo_surface_create_from_pixbuf (fox_pb, scale, NULL);
++                      g_object_unref (fox_pb);
++                    }
++                }
++              g_free (fox_path);
++            }
++        }
++      if (!surface)
++        surface = get_icon_by_name (icon_name, icon_size, scale);
+ 
+       if (!surface)
+         {
+@@ -487,6 +511,9 @@ icon_pixmap_new (GVariant *variant)
+   gint height;
+   GVariant *value;
+ 
++  /* FOX: грешен вид на данните — пропускаме, вместо панелът да падне */
++  if (variant == NULL || !g_variant_is_of_type (variant, G_VARIANT_TYPE ("a(iiay)")))
++    return NULL;
+   if (variant == NULL || g_variant_iter_init (&iter, variant) == 0)
+     return NULL;
+ 
+diff --git a/mate-panel/panel-widget.c b/mate-panel/panel-widget.c
+index 1ba1d58..5786440 100644
+--- a/mate-panel/panel-widget.c
++++ b/mate-panel/panel-widget.c
+@@ -1472,11 +1472,17 @@ panel_widget_size_allocate(GtkWidget *widget, GtkAllocation *allocation)
+ 
+ 		/* Now expand from the right */
+ 		i = panel->size;
++		gboolean fox_right = TRUE; /* FOX: дясната група — залепена вдясно, без дупки */
+ 		for(list = g_list_last(panel->applet_list);
+ 		    list!=NULL;
+ 		    list = g_list_previous(list)) {
+ 			AppletData *ad = list->data;
+ 
++			if (fox_right && !ad->expand_major && ad->pos >= panel->size / 2)
++				ad->constrained = MAX (i - ad->min_cells, 0);
++			else
++				fox_right = FALSE;
++
+ 			if (ad->constrained + ad->min_cells > i)
+ 				ad->constrained = MAX (i - ad->min_cells, 0);
+ 

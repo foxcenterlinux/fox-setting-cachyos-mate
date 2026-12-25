@@ -1,0 +1,99 @@
+#!/bin/bash
+# Обновяване с едно прозорче: казва колко са, после „Сега“ или „По-нататък“.
+# При „Сега“ се отваря терминал, в който се вижда всичко на живо, и накрая пише „Готово“.
+# Със sudo без парола минава тихо; иначе пита веднъж за паролата в прозорчето на системата.
+LOG="$HOME/.cache/fox-obnovi.log"
+LOCK="/tmp/fox-obnovi.lock"
+P="$(dirname "$(readlink -f "$0")")/fox-prozorche.py"
+# ако обновяването вече върви — нищо. Ключалката пада сама, ако работата е прекъсната (без вечно заключване)
+exec 8>"$LOCK"
+flock -n 8 || exit 0
+exec 8>&-
+# само едно прозорче наведнъж — повторните щраквания се пренебрегват
+exec 9>/tmp/fox-obnovi-prozorche.lock
+flock -n 9 || exit 0
+
+# колко са: система + AUR + Flatpak
+s=$(checkupdates 2>/dev/null | wc -l)
+a=$(paru -Qua 2>/dev/null | grep -vc "\[игнориран\]\|\[ignored\]")
+f=0; command -v flatpak >/dev/null && f=$(flatpak remote-ls --updates 2>/dev/null | wc -l)
+n=$((s + a + f))
+CH="<span font_family=\"URW Gothic\">$n</span>"
+
+if [ "$n" -eq 0 ]; then
+  arch-update -c >/dev/null 2>&1 &   # иконката горе да покаже, че няма
+  "$P" "Updates" "No new updates." --dobre
+  exit 0
+elif [ "$n" -eq 1 ]; then
+  T="There is $CH new update."
+else
+  T="There are $CH new updates."
+fi
+
+"$P" "Updates" "$T" || exit 0
+
+ROOT='pacman -Syu --noconfirm || exit 1
+command -v flatpak >/dev/null && flatpak update -y --noninteractive
+paccache -rk3; paccache -ruk0; true'
+
+KRAI=/tmp/fox-obnovi.krai
+terminal() {
+  rm -f "$KRAI"; : > "$LOG"
+  setsid mate-terminal --title="Updates" --geometry=110x28 -- bash -c '
+    printf "\033[1;38;5;208m  Updates — Fox setting\033[0m\n\n"
+    tail -n +1 -f "'"$LOG"'" & T=$!
+    while [ ! -e "'"$KRAI"'" ]; do sleep 1; done
+    sleep 1; kill $T 2>/dev/null
+    printf "\n\n"; cat "'"$KRAI"'"
+    printf "\n\n  Press Enter to close."; read -r _' </dev/null >/dev/null 2>&1 &
+}
+
+pacnew() { find /etc -name "*.pacnew" 2>/dev/null | sort; }
+
+rabota() {
+  {
+    if sudo -n true 2>/dev/null; then
+      sudo -n bash -c "$ROOT" || return 1
+      ! command -v paru >/dev/null || paru -Sua --noconfirm --skipreview --removemake --cleanafter || AUR_GRESHKA=1
+    else
+      pkexec bash -c "$ROOT" || return 1
+    fi
+    ! command -v arch-update >/dev/null || arch-update -c
+  } >>"$LOG" 2>&1
+  [ -z "$AUR_GRESHKA" ]
+}
+
+(
+  # ключалката се държи, докато трае работата; при прекъсване (ток, убит процес) пада сама
+  exec 9>&-
+  exec 8>"$LOCK"; flock -n 8 || exit 0
+  predi=$(pacnew)
+  terminal; sleep 1
+  if ! rabota; then
+    printf '\033[1;31m  ✘ The update stopped with an error (%s).\033[0m' "$(date +%H:%M)" > "$KRAI"
+    "$P" "Updates" "The update stopped with an error.
+Take a screenshot of this window." --greshka
+    exit 0
+  fi
+  # след обновяването: ново ядро? нови файлове с настройки?
+  BELEZHKI=""
+  if [ ! -d "/usr/lib/modules/$(uname -r)" ]; then
+    BELEZHKI="There is a new kernel. Restart when it suits you."
+  fi
+  novi=$(comm -13 <(echo "$predi") <(pacnew) | grep -c .)
+  if [ "$novi" -gt 0 ]; then
+    CN="<span font_family=\"URW Gothic\">$novi</span>"
+    [ -n "$BELEZHKI" ] && BELEZHKI="$BELEZHKI
+"
+    if [ "$novi" -eq 1 ]; then
+      BELEZHKI="${BELEZHKI}$CN new settings file (.pacnew). Not urgent."
+    else
+      BELEZHKI="${BELEZHKI}$CN new settings files (.pacnew). Not urgent."
+    fi
+  fi
+  printf '\033[1;32m  ✔ Done. The update finished at %s.\033[0m' "$(date +%H:%M)" > "$KRAI"
+  "$P" "Updates" "Done.${BELEZHKI:+
+$BELEZHKI}" --dobre
+) &
+disown
+exit 0

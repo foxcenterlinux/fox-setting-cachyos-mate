@@ -1,0 +1,17 @@
+#!/usr/bin/python3
+import os as _o, sys as _s
+_l = _o.environ.get("LC_ALL") or _o.environ.get("LC_MESSAGES") or _o.environ.get("LANG") or ""
+if __name__ == "__main__" and not _l.startswith("bg"): _o.execv(_s.executable, [_s.executable, "/usr/lib/fox/en/" + _o.path.basename(__file__)] + _s.argv[1:])
+# Снимка на целия екран — веднага, без въпроси. Записва се в Плот (както снимките досега).
+import os, time, subprocess, gi
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib
+
+time.sleep(0.4)                                  # менюто да изчезне
+w = Gdk.get_default_root_window()
+pb = Gdk.pixbuf_get_from_window(w, 0, 0, w.get_width(), w.get_height())
+d = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP) or os.path.expanduser("~")
+ime = os.path.join(d, time.strftime("Снимка от %d.%m.%y %H-%M-%S.png"))
+pb.savev(ime, "png", [], [])
+try: subprocess.Popen(["canberra-gtk-play", "-i", "screen-capture"])
+except Exception: pass

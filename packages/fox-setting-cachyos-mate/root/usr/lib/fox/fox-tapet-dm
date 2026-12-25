@@ -1,0 +1,4 @@
+#!/bin/sh
+# тапетът стои и между паролата и плота (без черно премигване)
+hsetroot -cover /usr/share/backgrounds/mate-fox/mate-fox.png >/dev/null 2>&1
+exit 0

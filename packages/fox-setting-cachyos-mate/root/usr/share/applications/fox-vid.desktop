@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Theme look
+Name[bg]=Вид на темата
+Exec=/usr/lib/fox/fox-vid
+Icon=preferences-desktop-theme
+Categories=Settings;DesktopSettings;
+OnlyShowIn=MATE;

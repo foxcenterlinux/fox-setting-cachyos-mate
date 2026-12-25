@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Fox Search
+Name[bg]=Търси
+Exec=/usr/lib/fox/fox-tarsi
+Icon=system-search
+Categories=Utility;
+OnlyShowIn=MATE;

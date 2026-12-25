@@ -1,0 +1,8 @@
+# Mate-Fox: чете се от ~/.xprofile, само за MATE
+case "$DESKTOP_SESSION$XDG_CURRENT_DESKTOP" in *mate*|*MATE*)
+  [ -r /usr/share/doc/gtk-nocsd/examples/profile.d/gtk-nocsd.sh ] && . /usr/share/doc/gtk-nocsd/examples/profile.d/gtk-nocsd.sh
+  export GTK_MODULES="${GTK_MODULES:+$GTK_MODULES:}/usr/lib/fox/libfoxcaja.so:/usr/lib/fox/libfoxstaklo.so:/usr/lib/fox/libfoxrgba.so"
+  export QT_QPA_PLATFORMTHEME=gtk3
+  /usr/lib/fox/fox-tapet-dm
+  ( env -u GTK_MODULES /usr/lib/fox/fox-zarezhdane.py >/dev/null 2>&1 & )
+;; esac

@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+# Fox setting: starts Cairo-Dock with the CPU gauge always in the middle of the dock.
+import glob, os, re, sys
+CT = os.path.expanduser("~/.config/cairo-dock/current_theme")
+
+
+def sreda():
+    conf = CT + "/plug-ins/System-Monitor/System-Monitor.conf"
+    red = []
+    for f in glob.glob(CT + "/launchers/*.desktop"):
+        s = open(f, encoding="utf-8").read()
+        o = re.search(r"^Origin=(.*)$", s, re.M)
+        m = re.search(r"^Order=([-\d.]+)", s, re.M)
+        if m and not (o and o[1] and not os.path.exists(o[1])):
+            red.append(float(m[1]))
+    red = sorted(set(red))
+    if len(red) < 2:
+        return
+    k = min(max((len(red) + 1) // 2, 1), len(red) - 1)      # the bin at the end counts as one more icon
+    s = open(conf, encoding="utf-8").read()
+    n = re.sub(r"^order=.*$", f"order={(red[k - 1] + red[k]) / 2:g}", s, count=1, flags=re.M)
+    if n != s:
+        with open(conf + ".new", "w", encoding="utf-8") as f:
+            f.write(n)
+        os.replace(conf + ".new", conf)
+
+
+try:
+    sreda()
+except Exception as e:                                       # the dock must start in any case
+    print("fox-dok:", e, file=sys.stderr)
+if "--samo-red" not in sys.argv:
+    os.environ["LD_PRELOAD"] = "/usr/lib/libgtk-nocsd.so:/usr/lib/fox/libfoxdock.so"
+    os.execvp("cairo-dock", ["cairo-dock", "-o"])

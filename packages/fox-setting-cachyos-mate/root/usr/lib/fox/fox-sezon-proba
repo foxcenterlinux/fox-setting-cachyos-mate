@@ -1,0 +1,9 @@
+#!/bin/bash
+# Проба: пуска един ефект на плота за минута, после връща нормалното („според времето“ или изключени).
+#   fox-sezon-proba slance|oblaci|magla|dazhd|burya|snyag
+for p in $(pgrep -f "fox-sezon-pro[b]a" | grep -v "^$$\$"); do kill "$p" 2>/dev/null; done
+for p in $(pgrep -f "bin/fox-sezon[.]py"); do kill "$p"; done
+python3 /usr/lib/fox/fox-sezon.py "${1:-snyag}" >/dev/null 2>&1 & P=$!
+sleep 60
+kill $P 2>/dev/null
+setsid python3 /usr/lib/fox/fox-sezon.py >/dev/null 2>&1 < /dev/null &

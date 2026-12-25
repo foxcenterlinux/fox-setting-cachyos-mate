@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Fox setting: new programs
+Exec=/usr/lib/fox/fox-vaksina
+NoDisplay=true
+OnlyShowIn=MATE;
+X-MATE-Autostart-enabled=true

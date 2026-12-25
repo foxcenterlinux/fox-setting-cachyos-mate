@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Fox setting: dock
+Exec=/usr/lib/fox/fox-dok
+NoDisplay=true
+OnlyShowIn=MATE;
+X-MATE-Autostart-enabled=true

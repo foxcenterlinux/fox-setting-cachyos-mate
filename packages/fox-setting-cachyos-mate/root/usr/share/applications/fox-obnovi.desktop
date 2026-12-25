@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Updates
+Name[bg]=Обновяване
+Exec=/usr/lib/fox/fox-obnovi-gui
+Icon=system-software-update
+Categories=System;
+OnlyShowIn=MATE;

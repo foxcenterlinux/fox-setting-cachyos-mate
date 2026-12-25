@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=FoxGlass-Dark-Soft
+Comment=Dark blue matte glass theme
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=FoxGlass-Dark-Soft
+MetacityTheme=FoxGlass-Dark-Soft
+IconTheme=ZorinBlue-Dark
+CursorTheme=Adwaita
+ButtonLayout=:minimize,maximize,close

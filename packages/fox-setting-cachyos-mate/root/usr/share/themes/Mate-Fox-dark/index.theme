@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Mate-Fox-dark
+Comment=Mate-Fox, based on ZorinTransparenCy-Dark
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=Mate-Fox-dark
+MetacityTheme=FoxGlass-Ramka
+IconTheme=FoxRelef
+CursorTheme=volantes_light_cursors
+ButtonLayout=:minimize,maximize,close

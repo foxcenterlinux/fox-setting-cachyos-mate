@@ -1,0 +1,76 @@
+#!/bin/bash
+case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in bg*) ;; *) exec /usr/lib/fox/en/mate-fox-oblik "$@" ;; esac
+# Mate-Fox: слага облика на текущия потребител или връща предишния.
+#   mate-fox-oblik           приложи (сегашният вид се запазва)
+#   mate-fox-oblik --varni   върни вида отпреди Mate-Fox
+#   … --tiho                 без прозорчета (за инсталатори)
+set -u
+P=/usr/lib/fox/fox-prozorche.py; S=/usr/share/mate-fox; B="$HOME/.local/share/mate-fox/rezerva"
+TIHO=0; VARNI=0; for a in "$@"; do case "$a" in --tiho) TIHO=1;; --varni) VARNI=1;; esac; done
+NESHTA=(.config/gtk-3.0/gtk.css .config/cairo-dock .config/compiz-1 ".config/caja/scripts/Оцвети папка" .config/foxcalc .config/fox-vid
+        .config/fox-staklo .config/fox-sezon .config/fontconfig/fonts.conf .config/bg-praznitsi.txt .config/bg-praznitsi-geo.txt
+        .conky/Sargas .emerald .local/share/applications/mate-calc.desktop
+        .local/share/applications/cachyos-pi.desktop .config/cachyos/cachyos-pi.conf)
+pitai() { [ $TIHO = 1 ] || "$P" "Fox setting" "$1" --butoni "$2" --ikona preferences-desktop-theme; }
+kazhi() { if [ $TIHO = 1 ]; then echo "$1"; else "$P" "Fox setting" "$1" --dobre --ikona preferences-desktop-theme >/dev/null 2>&1; fi; }
+xprof() {
+  [ -f "$HOME/.xprofile" ] || return 0
+  sed -i '/^# >>> Mate-Fox$/,/^# <<< Mate-Fox$/d' "$HOME/.xprofile"
+  [ -s "$HOME/.xprofile" ] || rm -f "$HOME/.xprofile"
+}
+
+if [ $VARNI = 1 ]; then
+  [ -f "$B/dconf.ini" ] || { kazhi "Няма запазен предишен вид."; exit 1; }
+  pitai "Да върна ли вида отпреди Fox setting?" "Отказ|Върни" || exit 0
+  for n in "${NESHTA[@]}"; do
+    rm -rf "${HOME:?}/$n"
+    [ -e "$B/home/$n" ] && { mkdir -p "$(dirname "$HOME/$n")"; cp -a "$B/home/$n" "$HOME/$n"; }
+  done
+  rm -f "$HOME"/.config/autostart/mate-fox-*.desktop; xprof
+  dconf reset -f /org/mate/; dconf load /org/mate/ < "$B/dconf.ini"
+  for k in color-scheme accent-color; do
+    v=$(sed -n "s/^$k=//p" "$B/gnome.ini" 2>/dev/null)
+    if [ -n "$v" ]; then dconf write "/org/gnome/desktop/interface/$k" "$v"; else dconf reset "/org/gnome/desktop/interface/$k"; fi
+  done
+  rm -rf "$B"
+else
+  pitai "Слагам облика на Fox setting.\nСегашният вид се запазва и може да се върне." "Отказ|Приложи" || exit 0
+  if [ ! -f "$B/dconf.ini" ]; then          # само първия път, за да се пази истинският стар вид
+    mkdir -p "$B/home"
+    for n in "${NESHTA[@]}"; do
+      [ -e "$HOME/$n" ] && { mkdir -p "$(dirname "$B/home/$n")"; cp -a "$HOME/$n" "$B/home/$n"; }
+    done
+    dconf dump /org/gnome/desktop/interface/ > "$B/gnome.ini"
+    dconf dump /org/mate/ > "$B/dconf.ini"
+  fi
+  for n in "${NESHTA[@]}"; do
+    [ -e "$S/dom/$n" ] || continue
+    rm -rf "${HOME:?}/$n"; mkdir -p "$(dirname "$HOME/$n")"; cp -a "$S/dom/$n" "$HOME/$n"
+  done
+  if [ -e /usr/share/applications/cachyos-pi.desktop ]; then          # магазинът на CachyOS в стъкло
+    mkdir -p "$HOME/.local/share/applications" "$HOME/.config/cachyos"
+    sed 's|^Exec=[^ ]*|Exec=/usr/lib/fox/cachyos-pi|' /usr/share/applications/cachyos-pi.desktop > "$HOME/.local/share/applications/cachyos-pi.desktop"
+    f="$HOME/.config/cachyos/cachyos-pi.conf"; touch "$f"
+    sed -i '/^\[appearance\]$/,/^\[/{/^mode=/d;/^theme=/d}' "$f"
+    grep -q '^\[appearance\]$' "$f" || printf '\n[appearance]\n' >> "$f"
+    sed -i 's/^\[appearance\]$/[appearance]\nmode=dark\ntheme=foxglass/' "$f"
+  fi
+  mkdir -p "$HOME/.config/autostart"; rm -f "$HOME"/.config/autostart/mate-fox-*.desktop; cp "$S"/dom/.config/autostart/mate-fox-*.desktop "$HOME/.config/autostart/"
+  mkdir -p "$HOME/.config/caja/scripts"; install -m755 "$S/ocveti-papka" "$HOME/.config/caja/scripts/Оцвети папка"
+  grep -rlF '@HOME@' "$HOME/.config/cairo-dock" | while read -r f; do sed -i "s|@HOME@|$HOME|g" "$f"; done
+  # в дока остават само иконките на инсталирани програми
+  for f in "$HOME"/.config/cairo-dock/current_theme/launchers/*.desktop; do
+    o=$(sed -n 's/^Origin=//p' "$f"); [ -z "$o" ] || [ -e "$o" ] || rm -f "$f"
+  done
+  xprof; printf '# >>> Mate-Fox\n[ -r /usr/lib/fox/xprofile ] && . /usr/lib/fox/xprofile\n# <<< Mate-Fox\n' >> "$HOME/.xprofile"
+  dconf reset -f /org/mate/panel/; dconf load / < "$S/oblik.ini"
+  # тези две програми сами си помнят мястото: слагаме ги в средата на този екран
+  read -r W H < <(xdotool getdisplaygeometry 2>/dev/null) || true; W=${W:-1920}; H=${H:-1080}
+  if [ "$W" -ge 1100 ] && [ "$H" -ge 700 ]; then
+    dconf write /org/mate/system-monitor/window-state "(999, 592, $(( (W-999)/2-11 )), $(( (H+28-592)/2-26 )))"
+    dconf write /org/mate/caja/window-state/geometry "'1100x600+$(( (W-1100)/2-11 ))+$(( (H+28-600)/2-26 ))'"
+  fi
+fi
+[ $TIHO = 1 ] && { echo "Готово."; exit 0; }
+"$P" "Fox setting" "Готово. Излезте и влезте отново, за да се види всичко." --butoni "По-късно|Излез сега" --ikona preferences-desktop-theme && mate-session-save --logout
+exit 0

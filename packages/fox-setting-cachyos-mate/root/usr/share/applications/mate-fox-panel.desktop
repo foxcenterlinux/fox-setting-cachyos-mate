@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Panel
+Name[bg]=Панел
+Icon=mate-panel
+Exec=env LD_PRELOAD=/usr/lib/libgtk-nocsd.so:/usr/lib/fox/libbg-praznitsi.so mate-panel
+OnlyShowIn=MATE;
+NoDisplay=true
+X-MATE-AutoRestart=true
+X-MATE-Autostart-Phase=Panel
+X-MATE-Provides=panel
+X-MATE-Autostart-Notify=true

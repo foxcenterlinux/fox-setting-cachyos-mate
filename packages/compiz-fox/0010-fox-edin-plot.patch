@@ -1,0 +1,274 @@
+diff --git a/plugins/animation/src/animation.cpp b/plugins/animation/src/animation.cpp
+index 0087cc5..a3f9ec3 100644
+--- a/plugins/animation/src/animation.cpp
++++ b/plugins/animation/src/animation.cpp
+@@ -2562,9 +2562,13 @@ PrivateAnimScreen::glPaintOutput (const GLScreenPaintAttrib &attrib,
+ 
+     mask |= PAINT_SCREEN_WITH_TRANSFORMED_WINDOWS_MASK;
+ 
++    // Output pointers are borrowed from the paint call. Never retain one
++    // between frames: the output vector can be rebuilt by RandR.
++    CompOutput *previousOutput = mOutput;
+     mOutput = output;
+-
+-    return gScreen->glPaintOutput (attrib, matrix, region, output, mask);
++    bool result = gScreen->glPaintOutput (attrib, matrix, region, output, mask);
++    mOutput = previousOutput;
++    return result;
+ }
+ 
+ AnimEffectUsedFor AnimEffectUsedFor::all ()
+diff --git a/plugins/animation/src/magiclamp.cpp b/plugins/animation/src/magiclamp.cpp
+index ab1c847..7a3f256 100644
+--- a/plugins/animation/src/magiclamp.cpp
++++ b/plugins/animation/src/magiclamp.cpp
+@@ -190,9 +190,11 @@ MagicLampAnim::step ()
+     {
+ 	short x, y;
+ 	// Update icon position
+-	AnimScreen::get (::screen)->getMousePointerXY (&x, &y);
+-	mIcon.setX (x);
+-	mIcon.setY (y);
++	if (AnimScreen::get (::screen)->getMousePointerXY (&x, &y))
++	{
++	    mIcon.setX (x);
++	    mIcon.setY (y);
++	}
+     }
+ 
+     float forwardProgress = progressLinear ();
+diff --git a/plugins/animation/src/private.h b/plugins/animation/src/private.h
+index 9dd63a2..b5375da 100644
+--- a/plugins/animation/src/private.h
++++ b/plugins/animation/src/private.h
+@@ -312,7 +312,7 @@ public:
+ 
+     void initAnimationList ();
+     bool isAnimEffectPossible (AnimEffect theEffect);
+-    inline CompOutput &output () { return *mOutput; }
++    inline CompOutput &output () { return mOutput ? *mOutput : ::screen->fullscreenOutput (); }
+     AnimEffect getActualEffect (AnimEffect effect,
+ 				AnimEvent  animEvent);
+     bool shouldIgnoreWindowForAnim (CompWindow *w,
+diff --git a/plugins/animation/src/transform.cpp b/plugins/animation/src/transform.cpp
+index 1d655bd..9248029 100644
+--- a/plugins/animation/src/transform.cpp
++++ b/plugins/animation/src/transform.cpp
+@@ -115,9 +115,9 @@ TransformAnim::applyPerspectiveSkew (CompOutput &output,
+ 				     GLMatrix   &transform,
+ 				     Point      &center)
+ {
+-    GLfloat skewx = -(((center.x () - output.region ()->extents.x1) -
++    GLfloat skewx = -(((center.x () - output.x ()) -
+ 		       output.width () / 2) * 1.15);
+-    GLfloat skewy = -(((center.y () - output.region ()->extents.y1) -
++    GLfloat skewy = -(((center.y () - output.y ()) -
+ 		       output.height () / 2) * 1.15);
+ 
+     /* transform = M * transform, where M is the skew matrix
+diff --git a/plugins/animationaddon/include/animationaddon/animationaddon.h b/plugins/animationaddon/include/animationaddon/animationaddon.h
+index a9ee4fc..20c06e7 100644
+--- a/plugins/animationaddon/include/animationaddon/animationaddon.h
++++ b/plugins/animationaddon/include/animationaddon/animationaddon.h
+@@ -232,7 +232,7 @@ public:
+ 
+     /// True if this clip likely intersects all polygons
+     /// (for the window-contents clip). Used for optimization purposes.
+-    bool intersectsMostPolygons;
++    bool intersectsMostPolygons = false;
+ 
+     /// For polygons that intersect this clip.
+     /// Only used when intersectsMostPolygons is false.
+diff --git a/plugins/animationaddon/src/airplane.cpp b/plugins/animationaddon/src/airplane.cpp
+index 5905c02..ec703d5 100644
+--- a/plugins/animationaddon/src/airplane.cpp
++++ b/plugins/animationaddon/src/airplane.cpp
+@@ -73,13 +73,10 @@ AirplaneAnim::tesselateIntoAirplane ()
+     winLimitsH = BORDER_H (mWindow);
+ 
+     unsigned int numpol = 8;
+-    if (mPolygons.size () != numpol)
+-    {
+-	freePolygonObjects ();
+-
+-	for (unsigned int i = 0; i < numpol; i++)
+-	    mPolygons.push_back (new AirplanePolygonObject);
+-    }
++    // Reinitialization must not overwrite owned vertex buffers.
++    freePolygonObjects ();
++    for (unsigned int i = 0; i < numpol; i++)
++	mPolygons.push_back (new AirplanePolygonObject ());
+ 
+     float thickness = 0;
+     thickness /= screen->width ();
+@@ -327,6 +324,14 @@ AirplaneAnim::tesselateIntoAirplane ()
+ 	    p->boundingBox.y2 = ceil (p->centerPos.y () + bottomLeftY);
+ 	}
+ 
++	// updateBB uses this radius; enclose every vertex around the fold origin.
++	p->boundSphereRadius = 0;
++	for (int v = 0; v < 4; ++v)
++	{
++	    float radius = sqrt (pv[3*v] * pv[3*v] + pv[3*v+1] * pv[3*v+1]);
++	    if (radius > p->boundSphereRadius)
++		p->boundSphereRadius = radius;
++	}
+ 	p->normals = NULL;
+ 	
+ 	i++;
+@@ -542,17 +547,28 @@ AirplaneAnim::stepPolygon (PolygonObject *pol,
+ {
+     AirplanePolygonObject *p = (AirplanePolygonObject *) pol;
+     
+-    /* A stupid hack */
+-    if (pol == mPolygons.front ())
++    // Keep the taskbar icon for minimize/unminimize and retain the last
++    // valid target if querying the pointer fails.
++    if (pol == mPolygons.front () && mCurWindowEvent == WindowEventClose)
+     {
+-    	short x, y;
+-	// Make sure the airplane always flies towards mouse pointer
+-	if (mCurWindowEvent == WindowEventClose)
+-	    AnimScreen::get (screen)->getMousePointerXY (&x, &y);
++        short x, y;
++        if (AnimScreen::get (screen)->getMousePointerXY (&x, &y))
++        {
++            mIcon.setX (x);
++            mIcon.setY (y);
++        }
++    }
+ 
+-	mIcon.setX (x); mIcon.setY (y);
++    if (forwardProgress <= p->moveStartTime)
++    {
++        p->centerPos = p->centerPosStart;
++        p->centerPosFly.set (0, 0, 0);
++        p->rotAngle = p->rotAngleA = p->rotAngleB = 0;
++        p->flyRotation.set (0, 0, 0);
++        p->flyScale = 0;
++        return;
+     }
+-    
++
+     float airplanePathLength =
+ 	optValF (AnimationaddonOptions::AirplanePathLength);
+     bool airplaneFly2TaskBar =
+@@ -658,7 +674,7 @@ AirplaneAnim::stepPolygon (PolygonObject *pol,
+ 		     sin (2 * -M_PI_2 * airplanePathLength))) *
+ 		 moveProgress5);
+ 	    p->centerPosFly.setY (
+-		(((int) mIcon.x () + (int) mIcon.height () / 2) -
++		(((int) mIcon.y () + (int) mIcon.height () / 2) -
+ 		 p->centerPosStart.y ()) *
+ 		-sin (p->flyTheta / airplanePathLength));
+ 	}
+diff --git a/plugins/animationaddon/src/polygon.cpp b/plugins/animationaddon/src/polygon.cpp
+index 3306f3e..7020449 100644
+--- a/plugins/animationaddon/src/polygon.cpp
++++ b/plugins/animationaddon/src/polygon.cpp
+@@ -166,7 +166,7 @@ PolygonAnim::tessellateIntoRectangles (int gridSizeX,
+     mPolygons.clear ();
+     for (int i = 0; i < gridSizeX * gridSizeY; i++)
+     {
+-	mPolygons.push_back (new PolygonObject);
++	mPolygons.push_back (new PolygonObject ());
+     }
+ 
+     thickness /= ::screen->width ();
+@@ -388,7 +388,7 @@ PolygonAnim::tessellateIntoHexagons (int gridSizeX,
+ 
+     freePolygonObjects ();
+     for (int i = 0; i < (gridSizeY + 1) * gridSizeX + ((gridSizeY + 1 ) / 2); i++)
+-	mPolygons.push_back (new PolygonObject);
++	mPolygons.push_back (new PolygonObject ());
+ 
+     thickness /= ::screen->width ();
+     mThickness = thickness;
+@@ -879,7 +879,7 @@ PolygonAnim::tessellateIntoGlass (int spokeMultiplier,
+     //set up polygons
+     freePolygonObjects ();
+     for (int i = 0; i < numSpokes * numTiers; i++)
+-	mPolygons.push_back (new PolygonObject);
++	mPolygons.push_back (new PolygonObject ());
+ 
+     thickness /= ::screen->width ();
+     mThickness = thickness;
+@@ -1203,7 +1203,12 @@ PolygonAnim::processIntersectingPolygons ()
+     Clip4Polygons *c = &mClips[mFirstNondrawnClip];
+     for (int j = mFirstNondrawnClip; j < numClips; j++, c++)
+     {
+-	CompRect &cb = c->box;
++	foreach (PolygonClipInfo *pci, c->intersectingPolygonInfos)
++            delete pci;
++        c->intersectingPolygonInfos.clear ();
++        c->polygonVertexTexCoords.clear ();
++
++        CompRect &cb = c->box;
+ 	int nFrontVerticesTilThisPoly = 0; // only used when intersectsMostPolygons is true
+ 
+ 	// if this clip is the "window contents" clip
+@@ -1597,8 +1602,7 @@ PolygonAnim::drawGeometry (GLTexture                 *texture,
+ 	return;
+     }
+ 
+-    if (mClipsUpdated)
+-	processIntersectingPolygons ();
++    processIntersectingPolygons ();
+ 
+     int lastClip;				// last clip to draw
+ 
+diff --git a/src/event.cpp b/src/event.cpp
+index 4d9275e..c7cc23b 100644
+--- a/src/event.cpp
++++ b/src/event.cpp
+@@ -1937,15 +1937,31 @@ static const unsigned short _NET_WM_STATE_TOGGLE = 2;
+ 	{
+ 	    if (event->xclient.window == privateScreen.rootWindow())
+ 	    {
++		// External EWMH geometry requests can collapse the viewport grid.
++		// Log them and optionally reject reductions before either axis changes.
++		const long requestedH = event->xclient.data.l[0] / width ();
++		const long requestedV = event->xclient.data.l[1] / height ();
++		if (requestedH < 1 || requestedV < 1 ||
++		    requestedH > 32 || requestedV > 32)
++		    break;
++		if (requestedH < vpSize ().width () || requestedV < vpSize ().height ())
++		{
++		    const char *guard = getenv ("FOX_COMPIZ_VIEWPORT_GUARD");
++		    const bool blocked = guard && strcmp (guard, "1") == 0;
++		    compLogMessage ("core", CompLogLevelWarn,
++		                    "FOX viewport external reduction %dx%d -> %ldx%ld (%s)",
++		                    vpSize ().width (), vpSize ().height (),
++		                    requestedH, requestedV, blocked ? "blocked" : "allowed");
++		    if (blocked)
++		        break;
++		}
+ 		CompOption::Value value;
+ 
+-		value.set ((int) (event->xclient.data.l[0] /
+-			   width ()));
++		value.set ((int) requestedH);
+ 
+ 		setOptionForPlugin ("core", "hsize", value);
+ 
+-		value.set ((int) (event->xclient.data.l[1] /
+-			   height ()));
++		value.set ((int) requestedV);
+ 
+ 		setOptionForPlugin ("core", "vsize", value);
+ 	    }
+diff --git a/src/screen.cpp b/src/screen.cpp
+index 3802bf6..7414e1c 100644
+--- a/src/screen.cpp
++++ b/src/screen.cpp
+@@ -2176,6 +2176,10 @@ PrivateScreen::setVirtualScreenSize (int newh, int newv)
+     if (newh < screen->vpSize ().width () ||
+ 	newv < screen->vpSize ().height ())
+     {
++	compLogMessage ("core", CompLogLevelWarn,
++	                "FOX viewport grid reduction %dx%d -> %dx%d",
++	                screen->vpSize ().width (), screen->vpSize ().height (),
++	                newh, newv);
+ 	int        tx = 0;
+ 	int        ty = 0;
+ 

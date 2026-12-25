@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Fox setting
+Comment=Fox setting for Cachy OS with mate: apply the look
+Comment[bg]=Fox setting for Cachy OS with mate: слага облика
+Exec=mate-fox-oblik
+Icon=preferences-desktop-theme
+Categories=Settings;DesktopSettings;
+Actions=varni;
+
+[Desktop Action varni]
+Name=Restore previous look
+Name[bg]=Върни предишния вид
+Exec=mate-fox-oblik --varni

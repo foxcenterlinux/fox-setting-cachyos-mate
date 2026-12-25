@@ -1,0 +1,38 @@
+/* вид: без фон — само иконки и надписи */
+/* календарът и времето — без прозорец */
+#MatePanelPopupWindow, #MatePanelPopupWindow:backdrop, #MatePanelPopupWindow *, #MatePanelPopupWindow *:backdrop {
+    background-color: transparent; background-image: none; border-color: transparent; box-shadow: none; outline: none;
+}
+#MatePanelPopupWindow, #MatePanelPopupWindow frame, #MatePanelPopupWindow frame > border, #MatePanelPopupWindow > frame > border {
+    border-style: none; border-width: 0;
+}
+#MatePanelPopupWindow label, #MatePanelPopupWindow calendar, #MatePanelPopupWindow button {
+    color: #ffffff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.9);
+}
+window.background, .background, window decoration, decoration,
+menu, .menu, .context-menu, menubar, menuitem, popover, popover.background, tooltip, tooltip.background, tooltip *,
+headerbar, toolbar, .toolbar, .primary-toolbar, .titlebar, actionbar, statusbar, infobar, .inline-toolbar,
+notebook, notebook > header, notebook > stack, notebook > header tab,
+.view, .view:selected, treeview.view, iconview, textview, textview text, scrolledwindow, viewport, list, row,
+frame, frame > border, .frame, .sidebar, placessidebar, paned > separator, separator,
+entry, spinbutton, combobox, combobox button, button, button.flat, .linked > button, modelbutton,
+switch, scale trough, progressbar trough, calendar, calendar.view, calendar.header,
+window.background.nautilus-window, .nautilus-window, .nautilus-window .view, .nautilus-window notebook,
+.nautilus-window scrolledwindow, .nautilus-window treeview, .nautilus-window iconview, .nautilus-window .sidebar,
+.nautilus-window placessidebar, .nautilus-window headerbar, .nautilus-window .primary-toolbar,
+.caja-desktop, .caja-canvas-item {
+    background-color: transparent; background-image: none; border-color: transparent; box-shadow: none;
+}
+label, menuitem, menuitem label, button, entry, .view, treeview, iconview, textview text, calendar, statusbar, tooltip label {
+    color: #ffffff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.9);
+}
+menuitem:hover, menuitem:hover label, row:selected, row:selected label, .view:selected, treeview.view:selected,
+iconview:selected, button:hover, button:hover label {
+    background-color: transparent; color: #ffffff;
+}
+/* без триъгълниците-стрелки в менютата */
+menuitem arrow, menu arrow, .menu arrow, menuitem > arrow {
+    -gtk-icon-source: none; min-width: 0; min-height: 0; margin: 0; padding: 0;
+}
+/* целият шрифт — бял */
+*, *:backdrop, *:hover, *:disabled, menuitem *, menu *, .menu * { color: #ffffff; }

@@ -1,0 +1,14 @@
+#!/usr/bin/python3
+# Снимка на целия екран — веднага, без въпроси. Записва се в Плот (както снимките досега).
+import os, time, subprocess, gi
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib
+
+time.sleep(0.4)                                  # менюто да изчезне
+w = Gdk.get_default_root_window()
+pb = Gdk.pixbuf_get_from_window(w, 0, 0, w.get_width(), w.get_height())
+d = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP) or os.path.expanduser("~")
+ime = os.path.join(d, time.strftime("Screenshot %Y-%m-%d %H-%M-%S.png"))
+pb.savev(ime, "png", [], [])
+try: subprocess.Popen(["canberra-gtk-play", "-i", "screen-capture"])
+except Exception: pass

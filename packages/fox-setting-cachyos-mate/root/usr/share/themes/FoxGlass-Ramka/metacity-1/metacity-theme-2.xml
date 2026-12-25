@@ -1,0 +1,287 @@
+<?xml version="1.0"?>
+<metacity_theme>
+<info><name>FoxGlass-Ramka</name><author>Mate-Fox</author><copyright>GPL-3.0</copyright>
+<date>2026</date><description>Рамките на Mate-Fox: стъклени езичета и българските бутони</description></info>
+
+<frame_geometry name="normal" title_scale="medium" rounded_top_left="false" rounded_top_right="false">
+  <distance name="left_width" value="5"/><distance name="right_width" value="5"/><distance name="bottom_height" value="5"/>
+  <distance name="left_titlebar_edge" value="0"/><distance name="right_titlebar_edge" value="8"/>
+  <distance name="button_width" value="30"/><distance name="button_height" value="14"/>
+  <distance name="title_vertical_pad" value="5"/>
+  <border name="title_border" left="14" right="6" top="2" bottom="2"/>
+  <border name="button_border" left="1" right="1" top="4" bottom="4"/>
+</frame_geometry>
+<frame_geometry name="max" parent="normal">
+  <distance name="left_width" value="0"/><distance name="right_width" value="0"/><distance name="bottom_height" value="0"/>
+</frame_geometry>
+
+<draw_ops name="lenta_a">
+  <gradient type="vertical" x="0" y="0" width="width" height="height"><color value="#1b2d43"/><color value="#0f1b29"/></gradient>
+  <image filename="tab_l.png" x="0" y="0" width="10" height="height"/>
+  <image filename="tab_m.png" x="10" y="0" width="title_width + 14" height="height"/>
+  <image filename="tab_r.png" x="title_width + 24" y="0" width="10" height="height"/>
+  <image filename="btab_l.png" x="width - 116" y="0" width="10" height="height"/>
+  <image filename="btab_m.png" x="width - 106" y="0" width="96" height="height"/>
+  <image filename="btab_r.png" x="width - 10" y="0" width="10" height="height"/>
+  <title color="#ffffff" x="14" y="(height - title_height) / 2"/>
+</draw_ops>
+<draw_ops name="lenta_i">
+  <gradient type="vertical" x="0" y="0" width="width" height="height"><color value="#1b2d43"/><color value="#0f1b29"/></gradient>
+  <image filename="tab_l_i.png" x="0" y="0" width="10" height="height"/>
+  <image filename="tab_m_i.png" x="10" y="0" width="title_width + 14" height="height"/>
+  <image filename="tab_r_i.png" x="title_width + 24" y="0" width="10" height="height"/>
+  <image filename="btab_l_i.png" x="width - 116" y="0" width="10" height="height"/>
+  <image filename="btab_m_i.png" x="width - 106" y="0" width="96" height="height"/>
+  <image filename="btab_r_i.png" x="width - 10" y="0" width="10" height="height"/>
+  <title color="#d0d8ea" x="14" y="(height - title_height) / 2"/>
+</draw_ops>
+<draw_ops name="ramka_a"><rectangle color="#0f1b29" x="0" y="0" width="5" height="height" filled="true"/><rectangle color="#0f1b29" x="width - 5" y="0" width="5" height="height" filled="true"/><rectangle color="#0f1b29" x="0" y="height - 5" width="width" height="5" filled="true"/><line color="#355398" x1="0" y1="0" x2="0" y2="height - 1"/><line color="#355398" x1="width - 1" y1="0" x2="width - 1" y2="height - 1"/><line color="#355398" x1="0" y1="height - 1" x2="width - 1" y2="height - 1"/></draw_ops>
+<draw_ops name="ramka_i"><rectangle color="#0f1b29" x="0" y="0" width="5" height="height" filled="true"/><rectangle color="#0f1b29" x="width - 5" y="0" width="5" height="height" filled="true"/><rectangle color="#0f1b29" x="0" y="height - 5" width="width" height="5" filled="true"/><line color="#7c91bf" x1="0" y1="0" x2="0" y2="height - 1"/><line color="#7c91bf" x1="width - 1" y1="0" x2="width - 1" y2="height - 1"/><line color="#7c91bf" x1="0" y1="height - 1" x2="width - 1" y2="height - 1"/></draw_ops>
+<draw_ops name="minimize_normal_a"><image filename="min_normal.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="minimize_prelight_a"><image filename="min_prelight.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="minimize_pressed_a"><image filename="min_pressed.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="maximize_normal_a"><image filename="max_normal.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="maximize_prelight_a"><image filename="max_prelight.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="maximize_pressed_a"><image filename="max_pressed.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="close_normal_a"><image filename="close_normal.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="close_prelight_a"><image filename="close_prelight.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="close_pressed_a"><image filename="close_pressed.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="restore_normal_a"><image filename="restore_normal.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="restore_prelight_a"><image filename="restore_prelight.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="restore_pressed_a"><image filename="restore_pressed.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="minimize_normal_i"><image filename="min_inactive.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="minimize_prelight_i"><image filename="min_inactive_prelight.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="minimize_pressed_i"><image filename="min_inactive_pressed.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="maximize_normal_i"><image filename="max_inactive.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="maximize_prelight_i"><image filename="max_inactive_prelight.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="maximize_pressed_i"><image filename="max_inactive_pressed.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="close_normal_i"><image filename="close_inactive.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="close_prelight_i"><image filename="close_inactive_prelight.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="close_pressed_i"><image filename="close_inactive_pressed.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="restore_normal_i"><image filename="restore_inactive.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="restore_prelight_i"><image filename="restore_inactive_prelight.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<draw_ops name="restore_pressed_i"><image filename="restore_inactive_pressed.png" x="0" y="0" width="width" height="height"/></draw_ops>
+<frame_style name="normal_a" geometry="normal">
+  <piece position="titlebar" draw_ops="lenta_a"/>
+  <piece position="overlay" draw_ops="ramka_a"/>
+  <button function="minimize" state="normal" draw_ops="minimize_normal_a"/>
+  <button function="minimize" state="prelight" draw_ops="minimize_prelight_a"/>
+  <button function="minimize" state="pressed" draw_ops="minimize_pressed_a"/>
+  <button function="maximize" state="normal" draw_ops="maximize_normal_a"/>
+  <button function="maximize" state="prelight" draw_ops="maximize_prelight_a"/>
+  <button function="maximize" state="pressed" draw_ops="maximize_pressed_a"/>
+  <button function="close" state="normal" draw_ops="close_normal_a"/>
+  <button function="close" state="prelight" draw_ops="close_prelight_a"/>
+  <button function="close" state="pressed" draw_ops="close_pressed_a"/>
+  <button function="menu" state="normal"><draw_ops></draw_ops></button>
+  <button function="menu" state="prelight"><draw_ops></draw_ops></button>
+  <button function="menu" state="pressed"><draw_ops></draw_ops></button>
+  <button function="shade" state="normal"><draw_ops></draw_ops></button>
+  <button function="shade" state="prelight"><draw_ops></draw_ops></button>
+  <button function="shade" state="pressed"><draw_ops></draw_ops></button>
+  <button function="above" state="normal"><draw_ops></draw_ops></button>
+  <button function="above" state="prelight"><draw_ops></draw_ops></button>
+  <button function="above" state="pressed"><draw_ops></draw_ops></button>
+  <button function="stick" state="normal"><draw_ops></draw_ops></button>
+  <button function="stick" state="prelight"><draw_ops></draw_ops></button>
+  <button function="stick" state="pressed"><draw_ops></draw_ops></button>
+  <button function="unshade" state="normal"><draw_ops></draw_ops></button>
+  <button function="unshade" state="prelight"><draw_ops></draw_ops></button>
+  <button function="unshade" state="pressed"><draw_ops></draw_ops></button>
+  <button function="unabove" state="normal"><draw_ops></draw_ops></button>
+  <button function="unabove" state="prelight"><draw_ops></draw_ops></button>
+  <button function="unabove" state="pressed"><draw_ops></draw_ops></button>
+  <button function="unstick" state="normal"><draw_ops></draw_ops></button>
+  <button function="unstick" state="prelight"><draw_ops></draw_ops></button>
+  <button function="unstick" state="pressed"><draw_ops></draw_ops></button>
+  <button function="left_left_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="left_left_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="left_left_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="left_middle_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="left_middle_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="left_middle_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="left_right_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="left_right_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="left_right_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="right_left_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="right_left_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="right_left_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="right_middle_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="right_middle_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="right_middle_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="right_right_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="right_right_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="right_right_background" state="pressed"><draw_ops></draw_ops></button>
+</frame_style>
+<frame_style name="max_a" geometry="max">
+  <piece position="titlebar" draw_ops="lenta_a"/>
+  <button function="minimize" state="normal" draw_ops="minimize_normal_a"/>
+  <button function="minimize" state="prelight" draw_ops="minimize_prelight_a"/>
+  <button function="minimize" state="pressed" draw_ops="minimize_pressed_a"/>
+  <button function="maximize" state="normal" draw_ops="restore_normal_a"/>
+  <button function="maximize" state="prelight" draw_ops="restore_prelight_a"/>
+  <button function="maximize" state="pressed" draw_ops="restore_pressed_a"/>
+  <button function="close" state="normal" draw_ops="close_normal_a"/>
+  <button function="close" state="prelight" draw_ops="close_prelight_a"/>
+  <button function="close" state="pressed" draw_ops="close_pressed_a"/>
+  <button function="menu" state="normal"><draw_ops></draw_ops></button>
+  <button function="menu" state="prelight"><draw_ops></draw_ops></button>
+  <button function="menu" state="pressed"><draw_ops></draw_ops></button>
+  <button function="shade" state="normal"><draw_ops></draw_ops></button>
+  <button function="shade" state="prelight"><draw_ops></draw_ops></button>
+  <button function="shade" state="pressed"><draw_ops></draw_ops></button>
+  <button function="above" state="normal"><draw_ops></draw_ops></button>
+  <button function="above" state="prelight"><draw_ops></draw_ops></button>
+  <button function="above" state="pressed"><draw_ops></draw_ops></button>
+  <button function="stick" state="normal"><draw_ops></draw_ops></button>
+  <button function="stick" state="prelight"><draw_ops></draw_ops></button>
+  <button function="stick" state="pressed"><draw_ops></draw_ops></button>
+  <button function="unshade" state="normal"><draw_ops></draw_ops></button>
+  <button function="unshade" state="prelight"><draw_ops></draw_ops></button>
+  <button function="unshade" state="pressed"><draw_ops></draw_ops></button>
+  <button function="unabove" state="normal"><draw_ops></draw_ops></button>
+  <button function="unabove" state="prelight"><draw_ops></draw_ops></button>
+  <button function="unabove" state="pressed"><draw_ops></draw_ops></button>
+  <button function="unstick" state="normal"><draw_ops></draw_ops></button>
+  <button function="unstick" state="prelight"><draw_ops></draw_ops></button>
+  <button function="unstick" state="pressed"><draw_ops></draw_ops></button>
+  <button function="left_left_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="left_left_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="left_left_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="left_middle_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="left_middle_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="left_middle_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="left_right_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="left_right_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="left_right_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="right_left_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="right_left_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="right_left_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="right_middle_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="right_middle_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="right_middle_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="right_right_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="right_right_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="right_right_background" state="pressed"><draw_ops></draw_ops></button>
+</frame_style>
+<frame_style name="normal_i" geometry="normal">
+  <piece position="titlebar" draw_ops="lenta_i"/>
+  <piece position="overlay" draw_ops="ramka_i"/>
+  <button function="minimize" state="normal" draw_ops="minimize_normal_i"/>
+  <button function="minimize" state="prelight" draw_ops="minimize_prelight_i"/>
+  <button function="minimize" state="pressed" draw_ops="minimize_pressed_i"/>
+  <button function="maximize" state="normal" draw_ops="maximize_normal_i"/>
+  <button function="maximize" state="prelight" draw_ops="maximize_prelight_i"/>
+  <button function="maximize" state="pressed" draw_ops="maximize_pressed_i"/>
+  <button function="close" state="normal" draw_ops="close_normal_i"/>
+  <button function="close" state="prelight" draw_ops="close_prelight_i"/>
+  <button function="close" state="pressed" draw_ops="close_pressed_i"/>
+  <button function="menu" state="normal"><draw_ops></draw_ops></button>
+  <button function="menu" state="prelight"><draw_ops></draw_ops></button>
+  <button function="menu" state="pressed"><draw_ops></draw_ops></button>
+  <button function="shade" state="normal"><draw_ops></draw_ops></button>
+  <button function="shade" state="prelight"><draw_ops></draw_ops></button>
+  <button function="shade" state="pressed"><draw_ops></draw_ops></button>
+  <button function="above" state="normal"><draw_ops></draw_ops></button>
+  <button function="above" state="prelight"><draw_ops></draw_ops></button>
+  <button function="above" state="pressed"><draw_ops></draw_ops></button>
+  <button function="stick" state="normal"><draw_ops></draw_ops></button>
+  <button function="stick" state="prelight"><draw_ops></draw_ops></button>
+  <button function="stick" state="pressed"><draw_ops></draw_ops></button>
+  <button function="unshade" state="normal"><draw_ops></draw_ops></button>
+  <button function="unshade" state="prelight"><draw_ops></draw_ops></button>
+  <button function="unshade" state="pressed"><draw_ops></draw_ops></button>
+  <button function="unabove" state="normal"><draw_ops></draw_ops></button>
+  <button function="unabove" state="prelight"><draw_ops></draw_ops></button>
+  <button function="unabove" state="pressed"><draw_ops></draw_ops></button>
+  <button function="unstick" state="normal"><draw_ops></draw_ops></button>
+  <button function="unstick" state="prelight"><draw_ops></draw_ops></button>
+  <button function="unstick" state="pressed"><draw_ops></draw_ops></button>
+  <button function="left_left_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="left_left_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="left_left_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="left_middle_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="left_middle_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="left_middle_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="left_right_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="left_right_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="left_right_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="right_left_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="right_left_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="right_left_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="right_middle_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="right_middle_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="right_middle_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="right_right_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="right_right_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="right_right_background" state="pressed"><draw_ops></draw_ops></button>
+</frame_style>
+<frame_style name="max_i" geometry="max">
+  <piece position="titlebar" draw_ops="lenta_i"/>
+  <button function="minimize" state="normal" draw_ops="minimize_normal_i"/>
+  <button function="minimize" state="prelight" draw_ops="minimize_prelight_i"/>
+  <button function="minimize" state="pressed" draw_ops="minimize_pressed_i"/>
+  <button function="maximize" state="normal" draw_ops="restore_normal_i"/>
+  <button function="maximize" state="prelight" draw_ops="restore_prelight_i"/>
+  <button function="maximize" state="pressed" draw_ops="restore_pressed_i"/>
+  <button function="close" state="normal" draw_ops="close_normal_i"/>
+  <button function="close" state="prelight" draw_ops="close_prelight_i"/>
+  <button function="close" state="pressed" draw_ops="close_pressed_i"/>
+  <button function="menu" state="normal"><draw_ops></draw_ops></button>
+  <button function="menu" state="prelight"><draw_ops></draw_ops></button>
+  <button function="menu" state="pressed"><draw_ops></draw_ops></button>
+  <button function="shade" state="normal"><draw_ops></draw_ops></button>
+  <button function="shade" state="prelight"><draw_ops></draw_ops></button>
+  <button function="shade" state="pressed"><draw_ops></draw_ops></button>
+  <button function="above" state="normal"><draw_ops></draw_ops></button>
+  <button function="above" state="prelight"><draw_ops></draw_ops></button>
+  <button function="above" state="pressed"><draw_ops></draw_ops></button>
+  <button function="stick" state="normal"><draw_ops></draw_ops></button>
+  <button function="stick" state="prelight"><draw_ops></draw_ops></button>
+  <button function="stick" state="pressed"><draw_ops></draw_ops></button>
+  <button function="unshade" state="normal"><draw_ops></draw_ops></button>
+  <button function="unshade" state="prelight"><draw_ops></draw_ops></button>
+  <button function="unshade" state="pressed"><draw_ops></draw_ops></button>
+  <button function="unabove" state="normal"><draw_ops></draw_ops></button>
+  <button function="unabove" state="prelight"><draw_ops></draw_ops></button>
+  <button function="unabove" state="pressed"><draw_ops></draw_ops></button>
+  <button function="unstick" state="normal"><draw_ops></draw_ops></button>
+  <button function="unstick" state="prelight"><draw_ops></draw_ops></button>
+  <button function="unstick" state="pressed"><draw_ops></draw_ops></button>
+  <button function="left_left_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="left_left_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="left_left_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="left_middle_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="left_middle_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="left_middle_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="left_right_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="left_right_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="left_right_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="right_left_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="right_left_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="right_left_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="right_middle_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="right_middle_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="right_middle_background" state="pressed"><draw_ops></draw_ops></button>
+  <button function="right_right_background" state="normal"><draw_ops></draw_ops></button>
+  <button function="right_right_background" state="prelight"><draw_ops></draw_ops></button>
+  <button function="right_right_background" state="pressed"><draw_ops></draw_ops></button>
+</frame_style>
+
+<frame_style_set name="nabor">
+  <frame focus="yes" state="normal" resize="both" style="normal_a"/>
+  <frame focus="no" state="normal" resize="both" style="normal_i"/>
+  <frame focus="yes" state="maximized" style="max_a"/>
+  <frame focus="no" state="maximized" style="max_i"/>
+  <frame focus="yes" state="shaded" style="normal_a"/>
+  <frame focus="no" state="shaded" style="normal_i"/>
+  <frame focus="yes" state="maximized_and_shaded" style="max_a"/>
+  <frame focus="no" state="maximized_and_shaded" style="max_i"/>
+</frame_style_set>
+<window type="normal" style_set="nabor"/>
+<window type="dialog" style_set="nabor"/>
+<window type="modal_dialog" style_set="nabor"/>
+<window type="menu" style_set="nabor"/>
+<window type="utility" style_set="nabor"/>
+<window type="border" style_set="nabor"/>
+</metacity_theme>

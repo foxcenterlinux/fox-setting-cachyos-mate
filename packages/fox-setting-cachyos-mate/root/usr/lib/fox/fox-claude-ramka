@@ -1,0 +1,18 @@
+#!/usr/bin/python3
+# Главният прозорец на Claude: обикновен прозорец с рамка Emerald, без собствените бутони.
+# Смяна със същата дължина, без препакетиране. Пуска се сам след всяко обновяване на Claude.
+import os, sys, re
+A = "/usr/lib/claude-desktop/resources/app.asar"
+if not os.path.exists(A): sys.exit(0)
+d = open(A, "rb").read()
+o = d
+# 1) собствените бутони: titleBarOverlay:!0 → !1 (главният прозорец)
+d = d.replace(b'titleBarOverlay:!0,trafficLightPosition', b'titleBarOverlay:!1,trafficLightPosition')
+# 2) „скрита“ лента → обикновен прозорец (ключът се преименува, Electron го пренебрегва)
+d = re.sub(rb'(title:[A-Za-z0-9_$]{1,8}\(\),)titleBarStyle(:"hidden",icon:)', rb'\1titleBarStyl0\2', d)
+if d == o:
+    print("Claude: already done" if b'titleBarStyl0:"hidden",icon:' in d else "Claude: place not found, nothing changed")
+    sys.exit(0)
+if len(d) != len(o): print("Claude: size mismatch, nothing changed"); sys.exit(0)
+open(A, "wb").write(d)
+print("Claude: one frame (Emerald), no double buttons")

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<compiz>
+    <plugin name="foxblur" useBcop="true">
+	<_short>Fox Blur</_short>
+	<_long>Матово стъкло зад прозрачните прозорци (dual kawase, като picom)</_long>
+	<category>Effects</category>
+	<deps>
+	    <relation type="after">
+		<plugin>decor</plugin>
+		<plugin>obs</plugin>
+	    </relation>
+	    <requirement>
+		<plugin>opengl</plugin>
+		<plugin>composite</plugin>
+	    </requirement>
+	</deps>
+	<options>
+	    <option name="match" type="match">
+		<_short>Прозорци</_short>
+		<_long>Кои прозорци да имат матово стъкло</_long>
+		<default>class=Caja</default>
+	    </option>
+	    <option name="passes" type="int">
+		<_short>Сила</_short>
+		<_long>Брой стъпки на размиването (като strength в picom)</_long>
+		<default>4</default>
+		<min>1</min>
+		<max>6</max>
+	    </option>
+	    <option name="offset" type="float">
+		<_short>Разстояние</_short>
+		<_long>Разстояние между пробите</_long>
+		<default>3.0</default>
+		<min>1.0</min>
+		<max>8.0</max>
+		<precision>0.1</precision>
+	    </option>
+	    <option name="key_match" type="match">
+		<_short>Стъкло по цвят</_short>
+		<_long>Програми, които рисуват плътно (напр. MT5 под wine): само фонът в нашите цветове става стъкло</_long>
+		<default>class=terminal64.exe</default>
+	    </option>
+	    <option name="key_alpha" type="int">
+		<_short>Плътност на фона</_short>
+		<_long>Колко плътен остава фонът в нашите цветове (проценти)</_long>
+		<default>62</default>
+		<min>20</min>
+		<max>100</max>
+	    </option>
+	</options>
+    </plugin>
+</compiz>

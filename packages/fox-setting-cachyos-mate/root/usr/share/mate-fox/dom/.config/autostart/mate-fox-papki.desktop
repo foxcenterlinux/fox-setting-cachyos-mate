@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Fox setting: folders
+Exec=/usr/lib/fox/fox-folders.py --daemon
+NoDisplay=true
+OnlyShowIn=MATE;
+X-MATE-Autostart-enabled=true

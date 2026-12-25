@@ -1,0 +1,13 @@
+--- src/main.c
++++ src/main.c
+@@ -2643,6 +2643,10 @@
+ 	ws->bottom_space;
+ 
+     extents.top += ws->titlebar_height;
++    extents.top += ws->extra_extents.top;
++    extents.left += ws->extra_extents.left;
++    extents.right += ws->extra_extents.right;
++    extents.bottom += ws->extra_extents.bottom;
+ 
+     d.surface = NULL;
+     d.buffer_surface = NULL;

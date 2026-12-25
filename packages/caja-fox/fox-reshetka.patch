@@ -1,0 +1,94 @@
+diff --git a/libcaja-private/caja-icon-canvas-item.c b/libcaja-private/caja-icon-canvas-item.c
+index 43c340d0..87db740a 100644
+--- a/libcaja-private/caja-icon-canvas-item.c
++++ b/libcaja-private/caja-icon-canvas-item.c
+@@ -2732,6 +2732,9 @@ caja_icon_canvas_item_get_max_text_width (CajaIconCanvasItem *item)
+         }
+         else
+         {
++            /* Fox: в прозорците надписът е по-тесен от клетката — дългите имена се пренасят */
++            if (!caja_icon_container_get_is_desktop (container))
++                return 84 * canvas_item->canvas->pixels_per_unit;
+             return MAX_TEXT_WIDTH_STANDARD * canvas_item->canvas->pixels_per_unit;
+         }
+ 
+diff --git a/libcaja-private/caja-icon-container.c b/libcaja-private/caja-icon-container.c
+index d30add27..c7e41a11 100644
+--- a/libcaja-private/caja-icon-container.c
++++ b/libcaja-private/caja-icon-container.c
+@@ -96,6 +96,8 @@
+ #define CONTAINER_PAD_BOTTOM 4
+ 
+ #define STANDARD_ICON_GRID_WIDTH 155
++#define FOX_GRID_WIDTH 92
++#define FOX_AIR_BOTTOM 0
+ 
+ /* Desktop layout mode defines */
+ #define DESKTOP_PAD_HORIZONTAL 	10
+@@ -1406,7 +1408,13 @@ lay_down_icons_horizontal (CajaIconContainer *container,
+     {
+         int num_columns;
+ 
+-        num_columns = floor(canvas_width / STANDARD_ICON_GRID_WIDTH);
++        /* Fox: клетката расте с размера на иконите, за да се събира и надписът */
++        /* Fox: 6 колони, когато се вижда страничната лента, и 7 без нея */
++        {
++            GtkWidget *fox_top = gtk_widget_get_toplevel (GTK_WIDGET (container));
++            int fox_tw = gtk_widget_get_allocated_width (fox_top);
++            num_columns = (fox_tw > 0 && allocation.width < 0.9 * fox_tw) ? 6 : 7;
++        }
+         num_columns = fmax(num_columns, 1);
+         /* Minimum of one column */
+         grid_width = canvas_width / num_columns - 1;
+@@ -1438,7 +1446,8 @@ lay_down_icons_horizontal (CajaIconContainer *container,
+ 
+         if (gridded_layout)
+         {
+-            icon_width = ceil ((bounds.x1 - bounds.x0)/grid_width) * grid_width;
++            /* Fox: всяко нещо заема точно една клетка — равна решетка, без кючек */
++            icon_width = grid_width;
+ 
+         }
+         else
+@@ -1449,6 +1458,15 @@ lay_down_icons_horizontal (CajaIconContainer *container,
+         /* Calculate size above/below baseline */
+         height_above = icon_bounds.y1 - bounds.y0;
+         height_below = bounds.y1 - icon_bounds.y1;
++        /* Fox: в равната решетка редът се мери само по самата иконка,
++           а височината на всеки ред е точно 1/4 от видимото поле — винаги 4 реда */
++        if (gridded_layout && container->details->label_position != CAJA_ICON_LABEL_POSITION_BESIDE)
++        {
++            double fox_vis = allocation.height / EEL_CANVAS (container)->pixels_per_unit;
++            double fox_row = (fox_vis - CONTAINER_PAD_TOP - CONTAINER_PAD_BOTTOM) / 4.0;
++            height_above = CAJA_ICON_SIZE_STANDARD + FOX_AIR_BOTTOM;   /* еднаква за всички; отгоре малко въздух, за да остане и долу */
++            height_below = fox_row - height_above - ICON_PAD_TOP - ICON_PAD_BOTTOM;
++        }
+ 
+         /* If this icon doesn't fit, it's time to lay out the line that's queued up. */
+         if (line_start != p && line_width + icon_width >= canvas_width )
+diff --git a/libcaja-private/caja-icon-info.c b/libcaja-private/caja-icon-info.c
+index 02ce1d8a..bd12486c 100644
+--- a/libcaja-private/caja-icon-info.c
++++ b/libcaja-private/caja-icon-info.c
+@@ -685,6 +685,8 @@ caja_get_relative_icon_size_for_zoom_level (CajaZoomLevel zoom_level)
+ {
+     guint icon_size;
+ 
++    if (zoom_level == CAJA_ZOOM_LEVEL_LARGE)
++        return 1.10;   /* Fox: точно 110% */
+     icon_size = caja_get_icon_size_for_zoom_level (zoom_level);
+     return ((float) icon_size) / ((float) CAJA_ICON_SIZE_STANDARD);
+ }
+diff --git a/libcaja-private/caja-icon-info.h b/libcaja-private/caja-icon-info.h
+index 7e1f12f4..994a311d 100644
+--- a/libcaja-private/caja-icon-info.h
++++ b/libcaja-private/caja-icon-info.h
+@@ -35,7 +35,7 @@ extern "C" {
+ #define CAJA_ICON_SIZE_SMALLER	24
+ #define CAJA_ICON_SIZE_SMALL	32
+ #define CAJA_ICON_SIZE_STANDARD	48
+-#define CAJA_ICON_SIZE_LARGE	72
++#define CAJA_ICON_SIZE_LARGE	72   /* Fox: 150% */
+ #define CAJA_ICON_SIZE_LARGER	96
+ #define CAJA_ICON_SIZE_LARGEST     192
+ 

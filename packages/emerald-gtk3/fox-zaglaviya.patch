@@ -1,0 +1,40 @@
+--- engines/zootreeves.c
++++ engines/zootreeves.c
+@@ -832,22 +832,23 @@
+     {
+ 
+ 	/* ======= TRIM TEXT ======= */
+-	PangoLayoutLine *line;
++	if (d->layout)
++	{
++	    int text_width = 0;
++	    int avail = pane_1_width - top;
+ 
+-	int name_length = pane_1_width * 1000 - (2000 * ptop);
+-	pango_layout_set_width(d->layout, name_length);
+-	/* char name[strlen(pango_layout_get_text(d->layout)) + 3]; */
+-	const char *name;
+-	name = pango_layout_get_text(d->layout);
+-	pango_layout_set_wrap (d->layout, PANGO_WRAP_CHAR);
++	    if (d->tobj_item_state[TBT_TITLE] == 0)
++		avail -= d->tobj_item_pos[TBT_TITLE] + ws->win_extents.left;
++	    if (avail < 1)
++		avail = 1;
+ 
+-	/* ===== if anyone reports segfaults look at this first ===== */
+-	if (pango_layout_get_line_count (d->layout) > 1)
+-	{
+-	    line = pango_layout_get_line (d->layout, 0);
+-	    name = g_strndup (name, line->length - 3);
+-	    /* name = strcat(name, "..."); */
+-	    pango_layout_set_text (d->layout, name, line->length);
++	    pango_layout_set_width(d->layout, -1);
++	    pango_layout_get_pixel_size(d->layout, &text_width, NULL);
++	    if (text_width > avail)
++	    {
++		pango_layout_set_ellipsize(d->layout, PANGO_ELLIPSIZE_END);
++		pango_layout_set_width(d->layout, avail * PANGO_SCALE);
++	    }
+ 	}
+ 
+ 	/* ========================= */

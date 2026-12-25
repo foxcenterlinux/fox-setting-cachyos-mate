@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Power menu
+Name[bg]=Изключване
+Exec=env -u LD_PRELOAD /usr/lib/fox/fox-izklyuchvane.py
+Icon=system-shutdown
+NoDisplay=true

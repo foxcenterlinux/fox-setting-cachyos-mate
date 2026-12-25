@@ -1,0 +1,40 @@
+#!/bin/bash
+case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in bg*) ;; *) exec /usr/lib/fox/en/fox-uninstall-root "$@" ;; esac
+# Fox — маха програми като root.
+#   $1 = pac | flat, $2 = пакет / ид от Flathub      — една програма
+#   $1 = list, $2 = файл с редове „pac пакет“ / „flat ид“ — много наведнъж (една парола)
+set -u
+
+mahni() {
+  local K="$1" ID="$2"
+  [[ "$ID" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]] || { echo "Неправилно име"; return 2; }
+  case "$K" in
+    pac)
+      # MATE и основата на Fox не се махат
+      if pacman -Qgq mate mate-extra 2>/dev/null | grep -qx "$ID"; then echo "Част от MATE — не се маха: $ID"; return 3; fi
+      case "$ID" in fox-setting-cachyos-mate|mate-fox|mate-panel-fox|caja-fox|compiz-fox|gtk-nocsd|kora-icon-theme|mate-panel|caja|marco|pacman|linux-cachyos|linux-cachyos-lts|base|systemd|glibc|lightdm|networkmanager|compiz|emerald-gtk3|cairo-dock|conky)
+        echo "Част от системата — не се маха: $ID"; return 3;; esac
+      # зареждащата програма и ядрата никога не тръгват като „помощен пакет“
+      for k in grub limine efibootmgr mkinitcpio dracut os-prober linux-cachyos linux-cachyos-lts linux-cachyos-headers linux-cachyos-lts-headers; do
+        pacman -Qq "$k" &>/dev/null && pacman -D --asexplicit "$k" >/dev/null 2>&1
+      done
+      pacman -Rsn --noconfirm "$ID" ;;
+    flat)
+      flatpak uninstall -y --noninteractive "$ID" ;;
+    *) echo "Неизвестен вид"; return 2 ;;
+  esac
+}
+
+if [ "${1:-}" = "list" ]; then
+  L="${2:-}"; [ -f "$L" ] || { echo "Няма списък"; exit 2; }
+  total=$(grep -c . "$L"); n=0
+  while read -r k id _; do
+    [ -n "$id" ] || continue
+    echo "@@ $n/$total $id"
+    mahni "$k" "$id" 2>&1 | tail -2
+    n=$((n+1))
+  done < "$L"
+  echo "@@ $total/$total Готово"
+  exit 0
+fi
+mahni "${1:-}" "${2:-}"

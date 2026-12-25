@@ -1,0 +1,19 @@
+[Icon Theme]
+Name=FoxIcons
+Comment=kora + батерии
+Inherits=kora,hicolor
+Directories=scalable/status,scalable/places
+
+[scalable/status]
+Size=24
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Status
+
+[scalable/places]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Places

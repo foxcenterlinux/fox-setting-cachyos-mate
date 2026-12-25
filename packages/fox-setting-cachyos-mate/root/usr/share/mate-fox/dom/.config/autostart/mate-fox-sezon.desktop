@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Fox setting: weather effects
+Exec=/usr/lib/fox/fox-sezon.py
+NoDisplay=true
+OnlyShowIn=MATE;
+X-MATE-Autostart-enabled=true

@@ -1,0 +1,9 @@
+/* вид: с фон, както беше — но без кантовете и без триъгълниците-стрелки */
+menu, .menu, .context-menu, popover, tooltip, tooltip.background {
+    border: none; border-color: transparent; outline: none;
+}
+menuitem arrow, menu arrow, .menu arrow, menuitem > arrow {
+    -gtk-icon-source: none; min-width: 0; min-height: 0; margin: 0; padding: 0;
+}
+#MatePanelPopupWindow { border: none; box-shadow: none; }
+#MatePanelPopupWindow > frame > border, #MatePanelPopupWindow frame > border { border: none; }

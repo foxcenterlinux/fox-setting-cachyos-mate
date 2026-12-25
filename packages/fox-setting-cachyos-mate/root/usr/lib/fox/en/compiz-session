@@ -1,0 +1,10 @@
+#!/bin/bash
+# Mate-Fox: пуска Compiz. Ако обновена библиотека го е счупила, остава Marco, за да има работещ плот.
+export FOX_COMPIZ_VIEWPORT_GUARD=1        # външна програма не може да намали плотовете и да събере прозорците
+for f in /usr/bin/compiz /usr/lib/compiz/libccp.so /usr/lib/compiz/libopengl.so /usr/lib/compiz/libfoxblur.so; do
+  if ldd "$f" 2>&1 | grep -q "not found"; then
+    (sleep 8; notify-send -u critical "Fox setting" "Compiz needs an update (package compiz-fox). For now the desktop uses the standard window manager.") &
+    exit 0
+  fi
+done
+exec /usr/bin/compiz "$@"

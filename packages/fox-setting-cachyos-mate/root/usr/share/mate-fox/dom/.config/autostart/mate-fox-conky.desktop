@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Fox setting: clock
+Exec=/usr/lib/fox/fox-conky
+NoDisplay=true
+OnlyShowIn=MATE;
+X-MATE-Autostart-enabled=true

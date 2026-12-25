@@ -1,0 +1,224 @@
+#!/usr/bin/python3
+# Fox — „Търси“: една лента за всичко (Ctrl+Space).
+# Програми, файлове и папки в дома, сметки, търсене в DuckDuckGo и карта (OpenStreetMap).
+# Enter пуска избраното, стрелките местят, Esc затваря. Пак Ctrl+Space — затваря.
+import ast, operator, os, signal, subprocess, sys, threading, urllib.parse, gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, Gdk, Gio, GLib, Pango
+
+PID = os.path.expanduser("~/.cache/fox-tarsi.pid")
+BUKVI, CIFRI = "C059", "URW Gothic"
+
+# втори Ctrl+Space затваря отворената лента
+try:
+    stari = int(open(PID).read())
+    os.kill(stari, signal.SIGTERM)
+    os.remove(PID)
+    sys.exit(0)
+except (OSError, ValueError):
+    pass
+open(PID, "w").write(str(os.getpid()))
+
+def marka(t, razmer, debel=False):
+    out, buf, cif = [], "", None
+    for ch in t:
+        c = ch.isdigit() or ch in ".,:+-−/%=×"
+        if cif is None: cif = c
+        if c != cif: out.append((buf, cif)); buf, cif = "", c
+        buf += ch
+    if buf: out.append((buf, cif))
+    w = ' weight="bold"' if debel else ""
+    return "".join('<span font_family="%s" size="%d"%s>%s</span>' % (CIFRI if c else BUKVI, int(razmer * 1024), w,
+                   GLib.markup_escape_text(s)) for s, c in out)
+
+# ---------- сметки ----------
+OP = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
+      ast.Pow: operator.pow, ast.Mod: operator.mod, ast.USub: operator.neg, ast.UAdd: operator.pos}
+def smetni(t):
+    t = t.replace(",", ".").replace("×", "*").replace("x", "*").replace("^", "**").replace(":", "/")
+    if not any(c.isdigit() for c in t) or not any(c in "+-*/%" for c in t.lstrip("-")): return None
+    def ev(n):
+        if isinstance(n, ast.Expression): return ev(n.body)
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)): return n.value
+        if isinstance(n, ast.BinOp) and type(n.op) in OP:
+            if isinstance(n.op, ast.Pow) and abs(ev(n.right)) > 100: raise ValueError
+            return OP[type(n.op)](ev(n.left), ev(n.right))
+        if isinstance(n, ast.UnaryOp) and type(n.op) in OP: return OP[type(n.op)](ev(n.operand))
+        raise ValueError
+    try:
+        r = ev(ast.parse(t, mode="eval"))
+        s = ("%.10g" % r) if isinstance(r, float) else str(r)
+        return s.replace(".", ",")
+    except Exception:
+        return None
+
+# ---------- програмите ----------
+def programi():
+    out = []
+    for a in Gio.AppInfo.get_all():
+        if not a.should_show(): continue
+        kl = ""
+        if isinstance(a, Gio.DesktopAppInfo):
+            kl = " ".join(a.get_keywords() or []) + " " + (a.get_generic_name() or "")
+        out.append((a, (a.get_display_name() or "").lower(), (kl + " " + (a.get_description() or "") + " " + (a.get_executable() or "")).lower()))
+    return out
+
+class Tarsi(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Search")
+        self.set_wmclass("fox-tarsi", "Fox-tarsi")
+        vis = self.get_screen().get_rgba_visual()
+        if vis: self.set_visual(vis)
+        self.set_app_paintable(True)
+        self.set_default_size(800, 450)        # 16:9
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.set_keep_above(True); self.set_skip_taskbar_hint(True); self.set_skip_pager_hint(True)
+        self.progr = programi()
+        self.rezultati = []; self.fail_red = 0
+        kutia = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); kutia.set_name("kutia")
+        self.add(kutia)
+        self.pole = Gtk.Entry(); self.pole.set_name("pole")
+        self.pole.set_placeholder_text("Search for a program, file, calculation or the web…")
+        self.pole.modify_font(Pango.FontDescription("C059 17"))
+        kutia.pack_start(self.pole, False, False, 0)
+        sk = Gtk.ScrolledWindow(); sk.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.spisak = Gtk.ListBox(); self.spisak.set_name("spisak")
+        self.spisak.set_selection_mode(Gtk.SelectionMode.BROWSE)
+        self.spisak.connect("row-activated", lambda lb, red: self.pusni(red))
+        sk.add(self.spisak); kutia.pack_start(sk, True, True, 0)
+        self.pole.connect("changed", self.promyana)
+        self.pole.connect("activate", lambda *a: self.pusni(self.spisak.get_selected_row()))
+        self.connect("key-press-event", self.klavish)
+        self.connect("focus-out-event", lambda *a: GLib.timeout_add(150, self.izgubi))
+        self.connect("destroy", self.krai)
+        self.pokazhi("")
+
+    def izgubi(self):
+        if not self.is_active(): self.destroy()
+        return False
+
+    def krai(self, *a):
+        try: os.remove(PID)
+        except OSError: pass
+        Gtk.main_quit()
+
+    def klavish(self, w, e):
+        k = e.keyval
+        if k == Gdk.KEY_Escape: self.destroy(); return True
+        if k in (Gdk.KEY_Down, Gdk.KEY_Up):
+            red = self.spisak.get_selected_row(); i = red.get_index() if red else -1
+            i = max(0, min(len(self.rezultati) - 1, i + (1 if k == Gdk.KEY_Down else -1)))
+            r = self.spisak.get_row_at_index(i)
+            if r: self.spisak.select_row(r); r.grab_focus(); self.pole.grab_focus_without_selecting()
+            return True
+        return False
+
+    def shrift_v_poleto(self):
+        """И в полето: буквите в C059, цифрите в URW Gothic."""
+        t = self.pole.get_text(); al = Pango.AttrList(); i = 0
+        while i < len(t):
+            c = t[i].isdigit() or t[i] in ".,:+-−/%=×*^()"
+            j = i
+            while j < len(t) and (t[j].isdigit() or t[j] in ".,:+-−/%=×*^()") == c: j += 1
+            at = Pango.attr_family_new(CIFRI if c else BUKVI)
+            at.start_index = len(t[:i].encode()); at.end_index = len(t[:j].encode()); al.insert(at)
+            i = j
+        self.pole.set_attributes(al)
+
+    def promyana(self, *a):
+        self.shrift_v_poleto()
+        t = self.pole.get_text().strip()
+        self.pokazhi(t)
+        self.fail_red += 1; n = self.fail_red
+        if len(t) >= 2:
+            GLib.timeout_add(220, lambda: (threading.Thread(target=self.failove, args=(t, n), daemon=True).start(), False)[1] if n == self.fail_red else False)
+
+    # ---------- резултатите ----------
+    def pokazhi(self, t):
+        rez = []
+        if t:
+            s = smetni(t)
+            if s is not None: rez.append(("smetka", "= " + s, "Enter copies the result", "accessories-calculator", s))
+            q = t.lower(); nach, vatre = [], []
+            for a, ime, kl in self.progr:
+                if ime.startswith(q) or any(d.startswith(q) for d in ime.split()): nach.append(a)
+                elif q in ime or q in kl: vatre.append(a)
+            for a in (nach + vatre)[:7]:
+                rez.append(("progr", a.get_display_name(), a.get_description() or "Program", a.get_icon(), a))
+            rez.append(("mrezha", "Search the web: " + t, "DuckDuckGo", "web-browser", "https://duckduckgo.com/?q=" + urllib.parse.quote(t)))
+            rez.append(("mrezha", "Map: " + t, "OpenStreetMap", "applications-geography", "https://www.openstreetmap.org/search?query=" + urllib.parse.quote(t)))
+        self.rezultati = rez
+        self.narisuvai()
+
+    def failove(self, t, n):
+        try:
+            p = subprocess.run(["fd", "-i", "--max-results", "8", "--max-depth", "6", "--", t, os.path.expanduser("~")],
+                               capture_output=True, text=True, timeout=1.5).stdout.split("\n")
+        except Exception:
+            return
+        pat = [x for x in p if x]
+        def dobavi():
+            if n != self.fail_red: return False
+            web = [r for r in self.rezultati if r[0] == "mrezha"]
+            drugi = [r for r in self.rezultati if r[0] not in ("mrezha", "fail")]
+            ff = []
+            for x in pat:
+                f = Gio.File.new_for_path(x)
+                try: ikona = f.query_info("standard::icon", 0, None).get_icon()
+                except Exception: ikona = "text-x-generic"
+                dom = os.path.expanduser("~")
+                ff.append(("fail", os.path.basename(x.rstrip("/")), "~" + os.path.dirname(x.rstrip("/"))[len(dom):], ikona, x))
+            self.rezultati = drugi + ff + web
+            self.narisuvai()
+            return False
+        GLib.idle_add(dobavi)
+
+    def narisuvai(self):
+        for c in self.spisak.get_children(): self.spisak.remove(c)
+        for vid, zagl, pod, ikona, cel in self.rezultati:
+            red = Gtk.ListBoxRow(); h = Gtk.Box(spacing=14); h.set_name("red")
+            im = Gtk.Image.new_from_gicon(ikona, Gtk.IconSize.DND) if isinstance(ikona, Gio.Icon) else Gtk.Image.new_from_icon_name(ikona, Gtk.IconSize.DND)
+            h.pack_start(im, False, False, 0)
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            l1 = Gtk.Label(xalign=0); l1.set_markup(marka(zagl, 12.5, True)); l1.set_ellipsize(Pango.EllipsizeMode.END)
+            l2 = Gtk.Label(xalign=0); l2.set_markup(marka(pod, 9.5)); l2.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+            l2.get_style_context().add_class("pod")
+            v.pack_start(l1, False, False, 0); v.pack_start(l2, False, False, 0)
+            h.pack_start(v, True, True, 0); red.add(h)
+            self.spisak.add(red)
+        self.spisak.show_all()
+        r = self.spisak.get_row_at_index(0)
+        if r: self.spisak.select_row(r)
+
+    def pusni(self, red):
+        if red is None or red.get_index() >= len(self.rezultati): return
+        vid, zagl, pod, ikona, cel = self.rezultati[red.get_index()]
+        if vid == "smetka":
+            cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD); cb.set_text(cel, -1); cb.store()
+        elif vid == "progr":
+            cel.launch([], None)
+        elif vid == "fail":
+            Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(cel).get_uri(), None)
+        elif vid == "mrezha":
+            subprocess.Popen(["xdg-open", cel])
+        self.destroy()
+
+CSS = b"""
+window.background, window decoration { background-color: transparent; }
+#kutia { background-color: rgba(19, 34, 52, 0.82); padding: 22px; }
+#pole, #pole:focus { background: transparent; border: none; box-shadow: none; color: #ffffff;
+  caret-color: #ff7700; padding: 6px 4px 14px 4px; border-bottom: 1px solid rgba(255,255,255,0.14); border-radius: 0; }
+#spisak, #spisak row { background: transparent; }
+#spisak row { padding: 7px 10px; border-radius: 8px; }
+#spisak row label { color: #ffffff; }
+#spisak row label.pod { color: rgba(187, 204, 227, 0.95); }
+#spisak row:selected { background-color: #ff7700; }
+#spisak row:selected label, #spisak row:selected label.pod { color: #000000; }
+scrolledwindow, viewport { background: transparent; border: none; }
+"""
+pr = Gtk.CssProvider(); pr.load_from_data(CSS)
+Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), pr, 800)
+w = Tarsi(); w.show_all(); w.present_with_time(Gtk.get_current_event_time() or 0)
+signal.signal(signal.SIGTERM, lambda *a: GLib.idle_add(w.destroy))
+GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: (w.destroy(), False)[1])
+Gtk.main()

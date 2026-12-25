@@ -1,0 +1,33 @@
+@import url("file:///usr/share/themes/FoxGlass-Dark-Soft/gtk-3.0/gtk.css");
+/* MATE калкулатор: по-голям, бутонът „Изчистване“ в оранжево */
+button { font-family: "Fox Mix"; font-size: 17px; min-height: 44px; min-width: 76px; margin: 2px; }
+textview, textview text, entry, entry text { font-size: 36px; font-family: "URW Gothic"; }
+button.destructive-action {
+    background-color: #ff8720;
+    background-image: linear-gradient(to bottom, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.10) 45%, rgba(0,0,0,0.15) 100%);
+    color: #0e1b29; border-color: rgba(255,135,32,0.9);
+}
+button.destructive-action:hover { background-color: #ffa04d; }
+button.destructive-action label { color: #0e1b29; }
+
+/* Fox: матово стъкло — екранът и бутоните пропускат светлина от фона */
+textview, textview text, .view { background-color: rgba(14, 27, 41, 0.45); }
+button:not(.destructive-action) {
+    background-color: rgba(27, 48, 72, 0.50);
+    background-image: linear-gradient(to bottom, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.04) 48%, rgba(0,0,0,0.10) 100%);
+}
+button:not(.destructive-action):hover { background-color: rgba(36, 64, 96, 0.62); }
+button:not(.destructive-action):active, button:not(.destructive-action):checked { background-color: rgba(20, 36, 56, 0.70); background-image: none; }
+/* Fox: самият прозорец — полупрозрачен, вътрешните кутии — без собствен фон */
+window, window.background, .background { background-color: rgba(19, 34, 52, 0.62); }
+window box, window grid, window stack, window frame, window viewport { background-color: transparent; }
+
+/* Fox: и екранът с числата — стъклен */
+textview, textview text, scrolledwindow, frame > border { background-color: rgba(14, 27, 41, 0.30); }
+
+/* Fox: знакът = — по-голям и бял (29.11.26) */
+button.suggested-action, button.suggested-action label { color: #ffffff; font-size: 26px; }
+
+/* Fox (04.12.26): екранът с числата — едно матово стъкло като бутоните (преди 4 пласта един върху друг го правеха плътен) */
+textview, textview text, scrolledwindow, .view { background-color: transparent; background-image: none; }
+frame > border { background-color: rgba(27, 48, 72, 0.50); border: 1px solid rgba(255,255,255,0.10); border-radius: 6px; }

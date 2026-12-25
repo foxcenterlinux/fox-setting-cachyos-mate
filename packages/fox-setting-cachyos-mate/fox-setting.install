@@ -1,0 +1,23 @@
+G=/etc/lightdm/slick-greeter.conf
+
+post_install() {
+  # the login screen gets the same wallpaper (the old settings are kept)
+  if [ -d /etc/lightdm ] && ! grep -qs '^# Fox setting' "$G"; then
+    [ -f "$G" ] && cp -p "$G" "$G.before-fox-setting"
+    printf '# Fox setting\n[Greeter]\nbackground=/usr/share/backgrounds/mate-fox/mate-fox.png\ndraw-user-backgrounds=false\ndraw-grid=false\nbackground-color=#0b1824\nfont-name=C059 12\n' > "$G"
+  fi
+  /usr/lib/fox/fox-claude-ramka
+  echo '  Fox setting: open "Fox setting" from the menu and press Apply.'
+}
+
+post_upgrade() {
+  /usr/lib/fox/fox-claude-ramka
+  echo '  Fox setting was updated. To get the new look: "Fox setting" -> Apply.'
+}
+
+post_remove() {
+  if grep -qs '^# Fox setting' "$G"; then
+    rm -f "$G"; [ -f "$G.before-fox-setting" ] && mv "$G.before-fox-setting" "$G"
+  fi
+  true
+}

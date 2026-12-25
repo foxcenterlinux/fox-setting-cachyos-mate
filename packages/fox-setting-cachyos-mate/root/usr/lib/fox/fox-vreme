@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+import os as _o, sys as _s
+_l = _o.environ.get("LC_ALL") or _o.environ.get("LC_MESSAGES") or _o.environ.get("LANG") or ""
+if __name__ == "__main__" and not _l.startswith("bg"): _o.execv(_s.executable, [_s.executable, "/usr/lib/fox/en/" + _o.path.basename(__file__)] + _s.argv[1:])
+# Fox — времето за панела до календара.
+#   fox-vreme          — обновява веднъж (~/.cache/fox-vreme.json)
+#   fox-vreme --loop   — обновява на всеки 15 минути
+#   fox-vreme --място  — прозорче за избор на място (празно = по интернет връзката)
+# Данни: Open-Meteo (без регистрация). Мястото по връзката: ip-api.com.
+import json, os, sys, time, urllib.request, urllib.parse
+
+CACHE = os.path.expanduser("~/.cache/fox-vreme.json")
+CONF = os.path.expanduser("~/.config/fox-vreme.json")
+UA = {"User-Agent": "Mate-Fox"}
+
+
+def get(url, t=15):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=t) as r:
+        return json.loads(r.read().decode())
+
+
+def bg_name(name, lat, lon):
+    """името на мястото на български чрез търсачката на Open-Meteo"""
+    try:
+        q = urllib.parse.quote(name)
+        res = get(f"https://geocoding-api.open-meteo.com/v1/search?name={q}&count=10&language=bg&format=json").get("results", [])
+        res.sort(key=lambda r: (r["latitude"] - lat) ** 2 + (r["longitude"] - lon) ** 2)
+        if res and abs(res[0]["latitude"] - lat) < 0.6 and abs(res[0]["longitude"] - lon) < 0.6:
+            return res[0]["name"]
+    except Exception:
+        pass
+    return name
+
+
+def place():
+    try:
+        c = json.load(open(CONF))
+        if c.get("lat") is not None:
+            return c["name"], c["lat"], c["lon"], False
+    except Exception:
+        pass
+    j = get("http://ip-api.com/json/?fields=status,city,lat,lon")
+    if j.get("status") != "success":
+        raise RuntimeError("няма място")
+    return bg_name(j["city"], j["lat"], j["lon"]), j["lat"], j["lon"], True
+
+
+def update():
+    name, lat, lon, auto = place()
+    u = ("https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
+         "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day"
+         "&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=6" % (lat, lon))
+    w = get(u)
+    c, d = w["current"], w["daily"]
+    out = {
+        "място": name, "автоматично": auto, "време": int(time.time()),
+        "сега": {"t": c["temperature_2m"], "усеща": c["apparent_temperature"], "влага": c["relative_humidity_2m"],
+                 "вятър": c["wind_speed_10m"], "код": c["weather_code"], "ден": c["is_day"]},
+        "дни": [{"дата": d["time"][i], "код": d["weather_code"][i],
+                 "макс": d["temperature_2m_max"][i], "мин": d["temperature_2m_min"][i]} for i in range(1, 6)],
+    }
+    tmp = CACHE + ".tmp"
+    json.dump(out, open(tmp, "w"), ensure_ascii=False)
+    os.replace(tmp, CACHE)
+
+
+def chooser():
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gtk
+    d = Gtk.Dialog(title="Място за времето", modal=True)
+    d.add_button("Отказ", Gtk.ResponseType.CANCEL)
+    d.add_button("Запази", Gtk.ResponseType.OK)
+    box = d.get_content_area(); box.set_spacing(8); box.set_border_width(14)
+    box.add(Gtk.Label(label="Напиши град или село. Празно = определя се само по интернет връзката.", xalign=0))
+    e = Gtk.Entry(); box.add(e)
+    lst = Gtk.ListBox(); box.add(lst)
+    found = []
+
+    def search(*_):
+        for ch in lst.get_children():
+            lst.remove(ch)
+        found.clear()
+        q = e.get_text().strip()
+        if len(q) < 2:
+            return
+        try:
+            res = get("https://geocoding-api.open-meteo.com/v1/search?name=%s&count=8&language=bg&format=json"
+                      % urllib.parse.quote(q)).get("results", [])
+        except Exception:
+            res = []
+        for r in res:
+            found.append(r)
+            lst.add(Gtk.Label(label=f'{r["name"]} — {r.get("admin1", "")}, {r.get("country", "")}', xalign=0))
+        lst.show_all()
+        if found:
+            lst.select_row(lst.get_row_at_index(0))
+
+    e.connect("activate", search)
+    e.connect("changed", lambda *_: search() if len(e.get_text().strip()) >= 3 else None)
+    d.show_all()
+    if d.run() == Gtk.ResponseType.OK:
+        if not e.get_text().strip():
+            try:
+                os.remove(CONF)
+            except OSError:
+                pass
+        else:
+            row = lst.get_selected_row()
+            if row is not None and found:
+                r = found[row.get_index()]
+                json.dump({"name": r["name"], "lat": r["latitude"], "lon": r["longitude"]},
+                          open(CONF, "w"), ensure_ascii=False)
+        try:
+            update()
+        except Exception:
+            pass
+    d.destroy()
+
+
+if __name__ == "__main__":
+    if "--място" in sys.argv:
+        chooser()
+    elif "--loop" in sys.argv:
+        while True:
+            try:
+                update()
+                time.sleep(900)
+            except Exception:
+                time.sleep(120)
+    else:
+        update()
+        print(open(CACHE).read())

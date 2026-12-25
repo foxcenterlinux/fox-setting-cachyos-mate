@@ -1,0 +1,25 @@
+#!/bin/bash
+# Рестартира Compiz, без да събира прозорците от другите плотове на един:
+# запомня всеки прозорец на кой плот е (абсолютно място спрямо целия куб),
+# и след рестарта го връща там, после връща и плота, на който си бил.
+set -a; [ -f "$HOME/.cache/fox-env" ] && . "$HOME/.cache/fox-env"; set +a
+T=$(mktemp)
+read VX VY < <(wmctrl -d | awk '$2=="*" {split($6,a,","); print a[1], a[2]}')
+for id in $(wmctrl -l | awk '$2 != -1 {print $1}'); do
+  eval "$(xdotool getwindowgeometry --shell "$id" 2>/dev/null)"
+  m=0; xprop -id "$id" _NET_WM_STATE 2>/dev/null | grep -q MAXIMIZED_HORZ && m=1
+  [ -n "$X" ] && echo "$id $((X + VX)) $((Y + VY)) $m" >> "$T"
+  unset X Y
+done
+cp "$T" "$HOME/.cache/fox-pozicii"
+( setsid /usr/lib/fox/compiz-session --replace ccp >/dev/null 2>&1 </dev/null & )
+sleep 9
+read NX NY < <(wmctrl -d | awk '$2=="*" {split($6,a,","); print a[1], a[2]}')
+while read -r id x y m; do
+  [ "$m" = 1 ] && wmctrl -i -r "$id" -b remove,maximized_vert,maximized_horz
+  xdotool windowmove "$id" $((x - NX)) $((y - NY)) 2>/dev/null
+  [ "$m" = 1 ] && { sleep 0.2; wmctrl -i -r "$id" -b add,maximized_vert,maximized_horz; }
+done < "$T"
+wmctrl -o "$VX,$VY"
+rm -f "$T"
+pgrep -x compiz >/dev/null && echo ok

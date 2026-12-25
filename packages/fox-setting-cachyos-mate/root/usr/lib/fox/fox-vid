@@ -1,0 +1,21 @@
+#!/bin/bash
+case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in bg*) ;; *) exec /usr/lib/fox/en/fox-vid "$@" ;; esac
+# „Вид на темата“: без фон (само иконки и надписи) или с фон (както беше, но без кантове и стрелки).
+B="$(dirname "$(readlink -f "$0")")"
+V="$HOME/.config/fox-vid"; G="$HOME/.config/gtk-3.0/gtk.css"
+P="$B/fox-prozorche.py"; :
+"$P" "Вид на темата" "Как да изглеждат менютата и прозорците?" \
+    --butoni "С фон|Без фон" --ikona preferences-desktop-theme
+case $? in 0) vid=bez-fon ;; 1) vid=s-fon ;; *) exit 0 ;; esac
+echo "$vid" > "$V/vid"
+python3 - "$G" "$V/$vid.css" <<'PY'
+import sys
+g, f = sys.argv[1], sys.argv[2]
+s = open(g).read()
+a = s.index("/* >>> FOX VID >>>"); a = s.index("\n", a) + 1
+b = s.index("/* <<< FOX VID <<< */")
+open(g, "w").write(s[:a] + open(f).read() + s[b:])
+PY
+# панелът (менюто, календарът) — веднага; другите програми — при следващото им пускане
+pkill -x mate-panel      # сесията на MATE сама го вдига отново
+exit 0
